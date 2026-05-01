@@ -1,0 +1,4 @@
+image-converter/
+*.exe
+*.md
+!README.md

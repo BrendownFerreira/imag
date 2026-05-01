@@ -1,0 +1,85 @@
+Source-Available License with Commercial Restriction
+Copyright (c) 2026-present Brendown Ferreira de Moura (br3n0k@gmail.com)
+
+1. Definitions
+
+"Software" means the source code, binaries, documentation, and all associated
+files of the imag project hosted at https://github.com/Br3n0k/imag.
+
+"Author" means Brendown Ferreira de Moura (br3n0k@gmail.com), the original
+creator and sole copyright holder of the Software.
+
+"Commercial Use" means any use of the Software, in whole or in part, directly
+or indirectly, intended for or resulting in financial gain, monetary
+compensation, or commercial advantage, including but not limited to:
+  - selling the Software or products incorporating it;
+  - offering paid services that rely on the Software;
+  - integrating the Software into a commercial product or SaaS offering;
+  - using the Software in internal business operations for profit.
+
+"Non-Commercial Use" means any use that does not constitute Commercial Use,
+including personal projects, academic research, open-source contributions,
+educational purposes, and private evaluation.
+
+2. Grant of Rights
+
+Subject to the terms of this License, the Author grants you a worldwide,
+royalty-free, non-exclusive, non-sublicensable license to:
+
+  a. View, read, and study the source code of the Software;
+  b. Fork, clone, and modify the Software for Non-Commercial Use only;
+  c. Distribute unmodified or modified copies of the Software for
+     Non-Commercial Use only, provided this License and copyright notice
+     are retained in full.
+
+3. Commercial Use Reservation
+
+Commercial Use of this Software is expressly prohibited without prior written
+permission from the Author. The Author reserves all commercial rights.
+
+To request a commercial license, contact: br3n0k@gmail.com
+
+The Author (Brendown Ferreira de Moura) retains an unrestricted right to use,
+distribute, sublicense, and commercialize the Software in any form, including
+for Commercial Use, without limitation.
+
+4. Contributions
+
+Any contribution submitted to this project (e.g., via pull request) shall be
+considered offered under the same terms as this License, and the contributor
+agrees to assign to the Author the right to use such contributions in any
+manner, including commercially, without additional restrictions or compensation.
+
+5. Attribution
+
+All copies or substantial portions of the Software must include this License
+file and the following attribution:
+
+  imag — https://github.com/Br3n0k/imag
+  Copyright (c) 2026-present Brendown Ferreira de Moura
+
+6. Disclaimer of Warranty
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. THE AUTHOR MAKES NO
+GUARANTEE THAT THE SOFTWARE IS FREE OF DEFECTS, ERRORS, OR SECURITY
+VULNERABILITIES.
+
+7. Limitation of Liability
+
+IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM,
+OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+8. Termination
+
+Your rights under this License terminate automatically if you breach any of
+its terms. Upon termination, you must cease all use and destroy all copies of
+the Software in your possession.
+
+9. Governing Law
+
+This License shall be governed by and construed in accordance with the laws
+of Brazil, without regard to its conflict-of-law provisions.
