@@ -9,6 +9,7 @@ import (
 func TestNormalizeExt(t *testing.T) {
 	t.Parallel()
 
+	// cobre os casos que mais aparecem na prática: vazio, espaço sobrando e maiúscula
 	cases := []struct {
 		name  string
 		input string
@@ -35,6 +36,7 @@ func TestNormalizeExt(t *testing.T) {
 func TestParseExtFilter(t *testing.T) {
 	t.Parallel()
 
+	// entrada com espaços e maiúsculas misturadas — usuário digita de qualquer jeito
 	filter, err := parseExtFilter("include", "png, JPG ,webp")
 	if err != nil {
 		t.Fatalf("parseExtFilter returned unexpected error: %v", err)
@@ -64,6 +66,7 @@ func TestParseExtFilterRejectsUnsupportedExt(t *testing.T) {
 func TestParseDirFilter(t *testing.T) {
 	t.Parallel()
 
+	// espaços, vírgula dupla e entrada vazia no meio — normalizacao tem que aguentar
 	filter := parseDirFilter(" node_modules, .git , dist ,, build ")
 	expected := []string{"node_modules", ".git", "dist", "build"}
 
@@ -91,6 +94,7 @@ func TestResolveTargetExtForSource(t *testing.T) {
 		{sourceExt: ".gif", want: ".webp"},
 		{sourceExt: ".jpg", want: ".avif"},
 		{sourceExt: ".tiff", want: ".avif"},
+		// já está no formato certo, não deve mudar
 		{sourceExt: ".webp", want: ".webp"},
 		{sourceExt: ".avif", want: ".avif"},
 	}
@@ -111,6 +115,7 @@ func TestResolveTargetExtForSource(t *testing.T) {
 func TestResolveQualityForTarget(t *testing.T) {
 	t.Parallel()
 
+	// valida a cadeia de prioridade: manual > preset > default
 	t.Run("manual quality wins", func(t *testing.T) {
 		t.Parallel()
 
@@ -145,6 +150,7 @@ func TestResolveQualityForTarget(t *testing.T) {
 func TestShouldProcessExt(t *testing.T) {
 	t.Parallel()
 
+	// include limita o universo, exclude remove dentro dele — .jpg aparece nos dois então sai
 	cfg := config{
 		includeExts: map[string]struct{}{".png": {}, ".jpg": {}},
 		excludeExts: map[string]struct{}{".jpg": {}},
@@ -268,6 +274,7 @@ func TestShouldSkipDirectory(t *testing.T) {
 	inputRoot := filepath.Join("project", "images")
 	outputRoot := filepath.Join(inputRoot, "optimized")
 
+	// o próprio diretório raiz nunca pode ser pulado
 	if shouldSkipDirectory(inputRoot, inputRoot, outputRoot, nil) {
 		t.Fatal("did not expect root input directory to be skipped")
 	}
@@ -302,6 +309,7 @@ func TestShouldSkipDirectoryWithIgnoredNames(t *testing.T) {
 	}
 }
 
+// caminho sem extensão tem que ser tratado como pasta destino, não como arquivo
 func TestResolveSingleFileOutputTreatsExtensionlessPathAsDirLike(t *testing.T) {
 	t.Parallel()
 
