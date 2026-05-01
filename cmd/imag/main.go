@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"image"
@@ -9,6 +10,7 @@ import (
 	_ "image/jpeg"
 	_ "image/png"
 	"io/fs"
+	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -16,6 +18,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/gen2brain/avif"
 	"github.com/gen2brain/webp"
@@ -45,6 +48,56 @@ var targetExts = map[string]struct{}{
 }
 
 const autoTargetMode = "auto"
+
+// version e injetada em tempo de compilacao via -ldflags "-X main.version=vX.Y.Z".
+// Binarios construidos sem ldflags ficam como "dev" e pulam o update check.
+var version = "dev"
+
+const githubRepo = "BrendownFerreira/imag"
+
+// fetchLatestVersion consulta a GitHub Releases API e retorna a tag da versao
+// mais recente. Qualquer falha de rede ou resposta inesperada retorna string vazia
+// para que o update check nunca interfira na execucao principal.
+func fetchLatestVersion() string {
+	client := &http.Client{Timeout: 3 * time.Second}
+	resp, err := client.Get("https://api.github.com/repos/" + githubRepo + "/releases/latest")
+	if err != nil {
+		return ""
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return ""
+	}
+
+	var release struct {
+		TagName string `json:"tag_name"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&release); err != nil {
+		return ""
+	}
+
+	return release.TagName
+}
+
+// startUpdateCheck dispara o check em background e devolve um canal com a tag
+// mais recente encontrada. O canal e fechado assim que o resultado chega ou
+// quando nao ha atualizacao — o chamador usa select sem bloquear.
+func startUpdateCheck() <-chan string {
+	ch := make(chan string, 1)
+	if version == "dev" {
+		close(ch)
+		return ch
+	}
+	go func() {
+		defer close(ch)
+		latest := fetchLatestVersion()
+		if latest != "" && latest != version {
+			ch <- latest
+		}
+	}()
+	return ch
+}
 
 // Defaults pensados para equilibrar tamanho final, qualidade visual
 // e uma boa experiencia para assets usados em web e SEO.
@@ -142,7 +195,7 @@ func parseExtFilter(name, value string) (map[string]struct{}, error) {
 	}
 
 	filter := make(map[string]struct{})
-	for _, item := range strings.Split(value, ",") {
+	for item := range strings.SplitSeq(value, ",") {
 		ext := normalizeExt(item)
 		if ext == "" {
 			continue
@@ -171,7 +224,7 @@ func parseDirFilter(value string) map[string]struct{} {
 	}
 
 	filter := make(map[string]struct{})
-	for _, item := range strings.Split(value, ",") {
+	for item := range strings.SplitSeq(value, ",") {
 		dirName := strings.TrimSpace(strings.ToLower(item))
 		if dirName == "" {
 			continue
@@ -379,7 +432,8 @@ func parseConfig() (config, error) {
 	cfg.inputPath = inputPath
 
 	if cfg.outputPath != "" {
-		outputPath, err := filepath.Abs(cfg.outputPath)
+		var outputPath string
+		outputPath, err = filepath.Abs(cfg.outputPath)
 		if err != nil {
 			return config{}, err
 		}
@@ -861,8 +915,8 @@ func resolveResizeDimensions(width, height, maxWidth, maxHeight int) (int, int, 
 // encodeImage cria o diretorio de saida se necessario e escolhe o encoder de
 // acordo com o formato alvo. Aqui tambem aplicamos a qualidade final resolvida.
 func encodeImage(path, targetExt string, quality int, img image.Image) (err error) {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
+	if mkdirErr := os.MkdirAll(filepath.Dir(path), 0o755); mkdirErr != nil {
+		return mkdirErr
 	}
 
 	file, err := os.Create(path)
@@ -908,6 +962,8 @@ func main() {
 	webp.Init()
 	avif.InitDecoder()
 	avif.InitEncoder()
+
+	updateCh := startUpdateCheck()
 
 	cfg, err := parseConfig()
 	if err != nil {
@@ -975,6 +1031,15 @@ func main() {
 	fmt.Printf("Falhas: %d\n", result.failed)
 	if cfg.dryRun {
 		fmt.Printf("Simuladas: %d\n", result.simulated)
+	}
+
+	select {
+	case latest, ok := <-updateCh:
+		if ok {
+			fmt.Printf("\nNova versao disponivel: %s → %s\n", version, latest)
+			fmt.Printf("https://github.com/%s/releases/latest\n", githubRepo)
+		}
+	default:
 	}
 }
 

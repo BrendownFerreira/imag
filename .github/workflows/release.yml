@@ -118,7 +118,7 @@ jobs:
         run: |
           mkdir -p dist
           OUTPUT="dist/${BINARY_NAME}-${{ needs.prepare.outputs.tag }}-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.extension }}"
-          GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} CGO_ENABLED=0 go build -trimpath -o "$OUTPUT" ./cmd/imag
+          GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${{ needs.prepare.outputs.tag }}" -o "$OUTPUT" ./cmd/imag
 
       - name: Upload built binary
         uses: actions/upload-artifact@v4

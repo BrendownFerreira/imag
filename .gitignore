@@ -1,4 +1,5 @@
 image-converter/
 *.exe
 *.md
+*.json
 !README.md
