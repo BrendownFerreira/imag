@@ -1,32 +1,46 @@
-# Como publicar uma release do imag
+# How to publish an imag release
 
-Guia **versionado no repositório** (espelho do que o `AGENTS.md` local deve lembrar).
+Versioned guide for humans and agents. Local mirror also lives in `AGENTS.md` §9–10.
 
-## Gatilho do GitHub Actions
+## Language
 
-Arquivo: `.github/workflows/release.yml`
+**GitHub-facing text is English by default:** commit messages, tag messages, release titles/bodies, PR titles.
 
-| Evento | Cria release? |
+Portuguese is fine for internal docs (`docs/prd`, `docs/sdd`, `docs/backlog`) and local `AGENTS.md` notes.
+
+## What triggers the workflow
+
+File: `.github/workflows/release.yml`
+
+| Event | Creates a Release? |
 |---|---|
-| `git push origin main` | **Não** |
-| Push de tag `v*` (ex.: `v0.2.0-beta`) | **Sim** |
-| Actions → Release → Run workflow + versão | **Sim** (cria a tag se faltar) |
+| `git push origin main` | **No** |
+| Push tag `v*` (e.g. `v0.2.0-beta`) | **Yes** |
+| Actions → Release → Run workflow + version | **Yes** (creates tag if missing) |
 
-Tags com hífen (`-beta`, `-rc.1`) são publicadas como **prerelease**.
+### Prerelease vs green **Latest**
 
-## Fluxo recomendado
+| Tag | Marked as | Repo UI |
+|---|---|---|
+| `v0.2.0-beta` (contains `-`) | Pre-release | Visible under Releases; **no** green Latest |
+| `v0.2.0` (no pre suffix) | Full release | Can show as **Latest** |
+
+If every release is `-beta`, the sidebar often shows tags + “Create a new release” without a Latest shortcut. That does **not** mean the Release failed — open https://github.com/BrendownFerreira/imag/releases
+
+## Recommended flow
 
 ```powershell
 go test ./...
 git push origin main
 
-git tag -a v0.2.0-beta -m "imag v0.2.0-beta"
-git push origin v0.2.0-beta
+# English tag message
+git tag -a v0.2.1-beta -m "imag v0.2.1-beta"
+git push origin v0.2.1-beta
 ```
 
-Acompanhe em **GitHub → Actions → Release**.
+Watch **GitHub → Actions → Release**.
 
-## Artefatos gerados
+## Artifacts
 
 - `imag-<tag>-windows-amd64.exe`
 - `imag-<tag>-linux-amd64`
@@ -34,32 +48,28 @@ Acompanhe em **GitHub → Actions → Release**.
 - `imag-<tag>-darwin-arm64`
 - `SHA256SUMS.txt`
 
-O binário embute a versão da tag (`imag -version`).
+Binary embeds the tag (`imag -version`).
 
-## Instalação a partir da release
+## Install from a release
 
-1. Baixe o binário da sua plataforma na página [Releases](https://github.com/BrendownFerreira/imag/releases)
-   (owner atual do repositório: **BrendownFerreira**).
-2. Coloque em um diretório estável (ou rode de onde baixou).
-3. `imag -install-path` (pede autorização) ou `imag -install-path -yes`.
-4. Abra um novo terminal e rode `imag -version`.
+1. Download the binary from [Releases](https://github.com/BrendownFerreira/imag/releases) (owner: **BrendownFerreira**).
+2. Run `imag -install-path` or `imag -install-path -yes`.
+3. New terminal → `imag -version`.
 
 ---
 
-## Notas da linha v0.2.x
+## Release line notes
 
 ### v0.2.0-beta
 
-Principais mudanças desde `v0.1.1-beta`:
+Shipped since `v0.1.1-beta`:
 
-- **`-json`**: manifesto machine-readable com `items`, bytes in/out/saved e totais
-- **Relatório de tamanho** no modo humano (entrada / saída / economia / %)
-- **PATH**: `-check-path`, `-install-path` (com autorização / `-yes`)
-- **Automação**: exit code `2` em falha parcial; non-TTY sem prompt de formato (default `auto`); `-version`, `-quiet`
-- **Docs**: `docs/prd`, `docs/sdd`, `docs/backlog` (READY/DONE)
+- `-json` manifest with items + byte totals
+- Human size report
+- PATH: `-check-path`, `-install-path`
+- Exit `2` on partial failure; non-TTY format default `auto`
+- Docs layout: PRD / SDD / backlog
 
-Limitações conhecidas (ainda):
+Known limitations: HEIC/HEIF decode partial; animated GIF → first frame; tiny files may grow.
 
-- HEIC/HEIF: extensão aceita, decode frequentemente falha
-- GIF animado: apenas o primeiro frame
-- Imagens muito pequenas podem ficar maiores após encode
+> Pre-release tag: no green **Latest** badge until a non-`-beta` version is published.

@@ -157,32 +157,37 @@ jobs:
           body: |
             ## imag `${{ needs.prepare.outputs.tag }}`
 
-            Binários multiplataforma + `SHA256SUMS.txt`.
+            Multi-platform binaries + `SHA256SUMS.txt`.
 
-            | Plataforma | Arquivo |
+            | Platform | Asset |
             |---|---|
             | Windows amd64 | `imag-${{ needs.prepare.outputs.tag }}-windows-amd64.exe` |
             | Linux amd64 | `imag-${{ needs.prepare.outputs.tag }}-linux-amd64` |
             | macOS Intel | `imag-${{ needs.prepare.outputs.tag }}-darwin-amd64` |
             | macOS Apple Silicon | `imag-${{ needs.prepare.outputs.tag }}-darwin-arm64` |
 
-            ### Instalação rápida
-            1. Baixe o binário da sua plataforma
-            2. Rode `imag -install-path` (pede autorização) ou `imag -install-path -yes`
-            3. Novo terminal → `imag -version`
+            ### Quick install
+            1. Download the binary for your platform
+            2. Run `imag -install-path` (asks for confirmation) or `imag -install-path -yes`
+            3. Open a new terminal → `imag -version`
 
-            ### Documentação
-            - Uso: `README.md`
-            - Como publicar a próxima release: `docs/RELEASE.md`
-            - Produto / design / backlog: `docs/`
+            ### Docs
+            - Usage: `README.md`
+            - How to publish the next release: `docs/RELEASE.md`
+            - Product / design / backlog: `docs/`
 
-            ### Notas (linha 0.2)
-            - `-json` com manifesto de paths e bytes (in/out/saved)
-            - Relatório de tamanho no modo humano
-            - PATH: `-check-path`, `-install-path`
-            - Exit `2` em falha parcial; non-TTY com default `-format auto`
-            - Docs estruturadas (PRD / SDD / backlog)
+            ### Highlights (0.2 line)
+            - `-json` machine-readable manifest (paths + bytes in/out/saved)
+            - Human size report (input / output / saved / %)
+            - PATH helpers: `-check-path`, `-install-path`
+            - Exit code `2` on partial failure; non-TTY defaults to `-format auto`
+            - Structured docs (PRD / SDD / backlog)
 
-            Limitações conhecidas: HEIC/HEIF decode parcial; GIF animado = 1º frame; arquivos minúsculos podem crescer.
+            ### Known limitations
+            - HEIC/HEIF: extension accepted, decode often fails
+            - Animated GIF: first frame only
+            - Tiny images may get larger after encode
+
+            > Tags with a hyphen (e.g. `-beta`) are published as **GitHub Pre-releases** and do **not** show the green **Latest** badge. Use `vX.Y.Z` (no suffix) for Latest.
           files: |
             release-assets/*
