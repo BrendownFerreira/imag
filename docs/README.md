@@ -28,7 +28,8 @@ Para **usar a ferramenta**, o ponto de entrada público é o [`README.md`](../RE
 | Ver o que falta fazer | [`backlog/READY.md`](backlog/READY.md) |
 | Ver o que já foi entregue | [`backlog/DONE.md`](backlog/DONE.md) |
 | **Publicar release / tag** | [`RELEASE.md`](RELEASE.md) |
-| Rodar `imag` via agente (sessão local) | `AGENTS.md` na raiz |
+| **Skill para agentes** | [`../skills/README.md`](../skills/README.md) · [`../skills/imag/SKILL.md`](../skills/imag/SKILL.md) |
+| Rodar `imag` via agente (sessão local) | skill instalada ou `AGENTS.md` local |
 | Implementar feature no repo | READY → SDD → código → DONE + README se for público |
 
 ### Regra de 10 segundos

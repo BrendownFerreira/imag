@@ -1,0 +1,104 @@
+---
+name: imag
+description: >
+  Optimize and batch-convert images to WebP/AVIF for web projects using the imag CLI.
+  Use when the user asks to compress images, convert PNG/JPG to WebP or AVIF, optimize
+  assets/public folders, prepare SEO/e-commerce images, dry-run image optimization,
+  or save tokens by avoiding vision on binary images. Triggers: /imag, "convert to webp",
+  "convert to avif", "optimize images", "compress assets", "image CLI", "batch images".
+metadata:
+  version: "0.2.0-beta"
+  imag_cli_min: "v0.2.0-beta"
+  homepage: "https://github.com/BrendownFerreira/imag"
+  repository: "https://github.com/BrendownFerreira/imag"
+  license: "source-available"
+---
+
+# imag — agent skill
+
+Local CLI for batch image conversion (WebP / AVIF). Prefer this over inventing ImageMagick pipelines or loading image bytes into the model.
+
+**Source of truth:** https://github.com/BrendownFerreira/imag  
+**Deep contract:** [references/cli-contract.md](references/cli-contract.md)  
+**Install help:** [references/install.md](references/install.md)
+
+## 0) Ensure CLI is available
+
+```bash
+imag -version
+imag -check-path
+```
+
+| Result | Action |
+|---|---|
+| Command missing / not on PATH | Install CLI — see [references/install.md](references/install.md). Prefer GitHub Release binary or `go install github.com/BrendownFerreira/imag/cmd/imag@latest` |
+| Version older than `metadata.imag_cli_min` | Upgrade CLI (same install paths). Do not use flags from a newer skill on an old binary |
+| `on-path: true` | Proceed |
+
+Never run `imag -install-path -yes` without **explicit user approval**.
+
+## 1) Canonical commands
+
+### Plan (no writes)
+
+```bash
+imag -format auto -input <path> -preset seo -dry-run -json \
+  -ignore-dirs node_modules,.git,dist,build,.next
+```
+
+### Convert (automation)
+
+```bash
+imag -format auto -input <path> -preset seo \
+  -ignore-dirs node_modules,.git,dist,build,.next \
+  -json -quiet
+```
+
+### Convert without touching sources
+
+```bash
+imag -format auto -input <src> -output <out-dir> -preset seo \
+  -ignore-dirs node_modules,.git,dist,build,.next \
+  -json -quiet
+```
+
+### Presets
+
+| Preset | Use when |
+|---|---|
+| `seo` | general web / hero / content images |
+| `ecommerce` | product photos, square-ish bounds |
+| `thumbnail` | thumbs / small cards |
+
+## 2) Rules (non-negotiable)
+
+1. **Always** pass `-format` or `-to` when possible (non-TTY defaults to `auto`).
+2. **Always** use `-json` for agent parsing; put human chatter on stderr only via CLI.
+3. **Always** set `-ignore-dirs node_modules,.git,dist,build,.next` on app/repo roots.
+4. Prefer **`-output`** when sources must stay clean.
+5. Treat exit **`2`** or JSON `"ok": false` as task failure unless the user accepts partial results.
+6. Map HTML/`src`/`srcset` from `items[].source` → `items[].target` after success.
+7. Do **not** claim HEIC works if items show `failed`.
+8. Do **not** open image binaries in vision just to “check compression” — read `bytes_*`.
+
+## 3) Exit codes
+
+| Code | Meaning |
+|---|---|
+| `0` | success |
+| `1` | fatal (bad flags, missing path, single-file hard fail, install error) |
+| `2` | partial failure in batch (`ok: false` in JSON) |
+
+## 4) Format auto (short)
+
+| Source | Target |
+|---|---|
+| png, gif, bmp | webp |
+| jpg/jpeg/…, tiff, heic/heif | avif |
+| webp, avif | skip re-encode |
+
+## 5) After CLI or skill changes
+
+If this skill’s `metadata.version` / `imag_cli_min` is newer than the installed binary, reinstall CLI from Releases or `go install …@latest`, then re-copy this skill from the repo (`scripts/install-skill.*`).
+
+When **maintaining** the imag repository and cutting a release: bump root `VERSION`, this frontmatter, then tag (see repo `docs/RELEASE.md`). Git messages and release notes stay **English**.

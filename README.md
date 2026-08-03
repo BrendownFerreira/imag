@@ -1,214 +1,256 @@
 <p align="center">
   <h1 align="center">imag</h1>
-  <p align="center">A fast, zero-config CLI to batch convert images to WebP and AVIF — built in Go.</p>
   <p align="center">
-    <a href="https://github.com/BrendownFerreira/imag/releases"><img src="https://img.shields.io/github/v/release/BrendownFerreira/imag?style=flat-square&color=blue" alt="Latest Release"></a>
+    Fast, zero-config <strong>CLI</strong> to batch-convert images to <strong>WebP</strong> and <strong>AVIF</strong> — built in Go.<br/>
+    Built for web projects, CI, and <strong>AI coding agents</strong> (skills-ready).
+  </p>
+  <p align="center">
+    <a href="https://github.com/BrendownFerreira/imag/releases"><img src="https://img.shields.io/github/v/release/BrendownFerreira/imag?include_prereleases&style=flat-square&color=blue" alt="Latest Release"></a>
     <a href="https://github.com/BrendownFerreira/imag/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Source--Available-orange?style=flat-square" alt="License"></a>
     <img src="https://img.shields.io/badge/go-1.22+-00ADD8?style=flat-square&logo=go" alt="Go Version">
+    <img src="https://img.shields.io/badge/agents-skill--ready-purple?style=flat-square" alt="Agent skill ready">
     <a href="https://github.com/BrendownFerreira/imag/stargazers"><img src="https://img.shields.io/github/stars/BrendownFerreira/imag?style=flat-square&color=yellow" alt="Stars"></a>
   </p>
 </p>
 
 ---
 
-`imag` is a lightweight command-line tool that converts images to modern formats like **WebP** and **AVIF** in seconds. Drop into any folder, run one command, and get optimized images ready for the web.
+**imag** is a lightweight command-line image optimizer for the web: convert **PNG / JPG / GIF / … → WebP or AVIF**, resize safely, run presets (`seo`, `ecommerce`, `thumbnail`), and emit a **machine-readable JSON report** so scripts and AI agents can update assets without burning vision tokens.
 
-No GUI. No cloud. No nonsense.
+> Keywords: image conversion CLI, WebP converter, AVIF converter, batch image optimize, SEO images, e-commerce product images, AI coding agent tool, Claude Code skill, Grok skill, CI image pipeline, no cloud, Go CLI.
 
 ```
-$ imag -format auto -input ./assets -preset ecommerce
-
-Diretorio de entrada: /project/assets
-Extensao alvo: auto
-Qualidade: auto por formato
-Preset: ecommerce
-Max-width: 1600
-Max-height: 1600
-Convertidas: 42
-Sobrescritas: 0
-Ignoradas: 6
-Falhas: 0
-Bytes entrada: …
-Bytes saida: …
-Bytes economizados: …
+$ imag -format auto -input ./assets -preset ecommerce -json -quiet
 ```
+
+```json
+{
+  "ok": true,
+  "converted": 42,
+  "bytes_in_total": 12000000,
+  "bytes_out_total": 4100000,
+  "bytes_saved_total": 7900000,
+  "items": [ { "source": "...", "target": "...", "status": "converted" } ]
+}
+```
+
+Current version line: see [`VERSION`](VERSION) (e.g. `v0.2.0-beta`).
+
+---
+
+## Table of contents
+
+- [Why imag?](#why-imag)
+- [Features](#features)
+- [Install CLI](#install-cli)
+- [Install agent skill](#install-agent-skill-claude-grok--others)
+- [Quick start](#quick-start)
+- [Commands & flags](#commands--flags)
+- [JSON report](#json-report)
+- [Presets](#presets)
+- [For AI agents](#for-ai-agents)
+- [Documentation](#documentation)
+- [Development](#development)
+- [Releases](#releases)
+- [Roadmap](#roadmap)
+- [License](#license)
 
 ---
 
 ## Why imag?
 
-Most image optimization tools are either too heavy, require a GUI, or lock features behind a subscription. `imag` is different:
-
-- **One command** to convert an entire directory tree
-- **Concurrent processing** — uses all CPU cores, not just one
-- **Smart defaults** — sensible quality presets out of the box
-- **Composable** — scripts, CI, and machine-readable `-json`
-- **No dependencies to install** — single static binary
+| Need | imag |
+|---|---|
+| Batch convert a folder tree | Yes, concurrent workers |
+| Web formats (WebP / AVIF) | Yes |
+| CI / scripts | Exit codes + `-json` |
+| AI agents (Claude, Grok, Cursor…) | Skill package + CLI contract |
+| GUI / SaaS / API key | **No** — local binary only |
 
 ---
 
 ## Features
 
-- Convert **JPG, PNG, BMP, GIF, TIFF, JFIF, WEBP, AVIF** (and HEIC/HEIF *extensions* — decode support is still partial) to WebP or AVIF
-- **Batch conversion** with recursive directory traversal
-- **Concurrent workers** — one goroutine per CPU core
-- **Auto format** selection per file type (`-format auto`)
-- **Proportional resize** — max width/height without stretching
-- **Presets** — `seo`, `ecommerce`, `thumbnail`
-- **Dry-run**, **verbose**, **include/exclude**, **ignore-dirs**, **overwrite**
-- **Size report** — bytes in / out / saved (human summary and JSON)
-- **JSON manifest** (`-json`) for CI and automation
-- **PATH helpers** — `-check-path`, `-install-path` (with authorization)
-- **Stable exit codes** — `0` ok, `1` fatal, `2` partial failure
+- Convert **JPG, PNG, BMP, GIF, TIFF, JFIF, WEBP, AVIF** (HEIC/HEIF *partial*) → WebP or AVIF  
+- Recursive batch + multi-core workers  
+- `-format auto` (graphics → WebP, photos → AVIF)  
+- Proportional resize (`-max-width` / `-max-height`, no upscale)  
+- Presets: **seo**, **ecommerce**, **thumbnail**  
+- `-dry-run`, `-verbose`, `-include` / `-exclude`, `-ignore-dirs`, `-overwrite`  
+- **Byte report** (human + JSON): in / out / saved  
+- **PATH helpers**: `-check-path`, `-install-path`  
+- Exit codes: `0` ok · `1` fatal · `2` partial failure  
+- **Agent skill** under [`skills/imag/`](skills/imag/) with install scripts  
 
 ---
 
-## Documentation
+## Install CLI
 
-Internal docs (product + design + backlog): **[docs/README.md](docs/README.md)** — start there for “which file do I open?”.
+### A) GitHub Release (recommended)
 
-How to cut a GitHub Release (tags `v*`, Actions): **[docs/RELEASE.md](docs/RELEASE.md)**.
-
-| Doc | What it is |
-|---|---|
-| [docs/prd/PRODUCT.md](docs/prd/PRODUCT.md) | **PRD** — what the product is / isn’t |
-| [docs/sdd/ARCHITECTURE.md](docs/sdd/ARCHITECTURE.md) | **SDD** — how the code works today |
-| [docs/backlog/READY.md](docs/backlog/READY.md) | What to build next |
-| [docs/backlog/DONE.md](docs/backlog/DONE.md) | What already shipped |
-
-Local AI agent contract (how to *operate* the CLI in automated sessions): `AGENTS.md` at repo root. With the current gitignore it may stay local and not appear on a fresh clone — public usage stays in this README.
-
----
-
-## Installation
-
-### Download binary (recommended)
-
-Grab the latest binary for your OS from the [Releases](https://github.com/BrendownFerreira/imag/releases) page.
-Binaries are available for **Windows**, **Linux**, and **macOS**, with SHA256 checksums.
-
-### Put `imag` on your PATH (recommended)
+1. Download the binary for your OS from **[Releases](https://github.com/BrendownFerreira/imag/releases)**  
+   - Windows: `imag-<tag>-windows-amd64.exe`  
+   - Linux: `imag-<tag>-linux-amd64`  
+   - macOS Intel / Apple Silicon: `darwin-amd64` / `darwin-arm64`  
+2. Rename to `imag` / `imag.exe` and put it on your PATH, **or** run:
 
 ```bash
-imag -check-path
 imag -install-path          # asks [y/N]
-imag -install-path -yes     # scripts only, still explicit
+imag -install-path -yes     # scripts / explicit approval only
 ```
 
-1. Prefer **copying** the binary into a writable user bin dir already on PATH  
-   (e.g. `~/.local/bin`, `~/go/bin`, `D:\bin` on Windows).
-2. Fallback: **append** the binary’s directory to your **user** PATH.
-3. Open a **new terminal** and run `imag -version`.
+3. Verify:
 
-### Build from source
+```bash
+imag -version
+imag -check-path
+```
 
-Requires **Go 1.22+** (see `go.mod` for the module Go version).
+### B) Go install
+
+```bash
+go install github.com/BrendownFerreira/imag/cmd/imag@latest
+# ensure $(go env GOPATH)/bin is on PATH
+imag -version
+```
+
+### C) Helper scripts (from a clone)
 
 ```bash
 git clone https://github.com/BrendownFerreira/imag.git
 cd imag
-go build -o imag ./cmd/imag          # Unix
-go build -o imag.exe ./cmd/imag      # Windows
-# optional: imag -install-path
+
+# Unix
+./skills/imag/scripts/install-cli.sh
+
+# Windows PowerShell
+.\skills\imag\scripts\install-cli.ps1
 ```
 
-Or:
+### D) Build from source
 
 ```bash
-go install github.com/BrendownFerreira/imag/cmd/imag@latest
-```
-
-### Develop / update deps / test
-
-```bash
-# update module dependencies (closest thing to "npm update")
-go get -u ./...
-go mod tidy
-
-# tests
-go test ./...
-
-# build
-go build -o imag.exe ./cmd/imag
-
-# release-style version stamp
-go build -ldflags "-X main.version=vX.Y.Z" -o imag.exe ./cmd/imag
+git clone https://github.com/BrendownFerreira/imag.git
+cd imag
+go build -ldflags "-X main.version=$(tr -d '[:space:]' < VERSION)" -o imag ./cmd/imag
+# Windows: go build -ldflags "-X main.version=v0.2.0-beta" -o imag.exe ./cmd/imag
+imag -install-path   # optional
 ```
 
 ---
 
-## Quick Start
+## Install agent skill (Claude, Grok, & others)
+
+The skill teaches agents **when** and **how** to run `imag` (install CLI first).
+
+Canonical package: **[`skills/imag/`](skills/imag/)** · overview: **[`skills/README.md`](skills/README.md)**
 
 ```bash
+git clone https://github.com/BrendownFerreira/imag.git
+cd imag
+
+# Install skill into user skill dirs (Claude / Grok / generic)
+./skills/imag/scripts/install-skill.sh --scope user      # Unix
+.\skills\imag\scripts\install-skill.ps1 -Scope User    # Windows
+
+# Optional: this project only
+./skills/imag/scripts/install-skill.sh --scope project
+```
+
+| Host | Typical path after install |
+|---|---|
+| Claude Code | `~/.claude/skills/imag/` or `.claude/skills/imag/` |
+| Grok CLI | `~/.grok/skills/imag/` or `.grok/skills/imag/` |
+| Generic | `~/.agents/skills/imag/` or `.agents/skills/imag/` |
+
+Then agents can use `/imag` (or auto-invoke from description keywords: *optimize images*, *webp*, *avif*, *compress assets*…).
+
+**Version alignment:** skill frontmatter `metadata.imag_cli_min` and root [`VERSION`](VERSION) must stay in sync when you cut a release. Agents should upgrade the CLI if `-version` is older than the skill minimum.
+
+---
+
+## Quick start
+
+```bash
+# WebP everything here
 imag -to webp
-imag -to avif -input ./assets
+
+# Auto format for a folder
 imag -format auto -input ./images
+
+# E-commerce preset
 imag -format auto -input ./products -preset ecommerce
-imag -to webp -input ./images -dry-run -verbose
-imag -format auto -input ./assets -json -quiet
+
+# Preview only
+imag -format auto -input ./assets -dry-run -verbose
+
+# Agent / CI style
+imag -format auto -input ./assets -preset seo -json -quiet \
+  -ignore-dirs node_modules,.git,dist,build,.next
 ```
 
 ---
 
-## Flags
+## Commands & flags
 
 | Flag | Description | Default |
 |---|---|---|
-| `-to` | Target format: `avif` or `webp` | interactive (TTY) / `auto` (non-TTY) |
-| `-format` | Target format or `auto` | — |
+| `-to` | Target: `avif` or `webp` | interactive (TTY) / `auto` (non-TTY) |
+| `-format` | `avif`, `webp`, or `auto` | — |
 | `-input` | Source file or directory | current directory |
 | `-output` | Destination file or directory | beside source |
-| `-quality` | Output quality `1`–`100` | format default |
-| `-preset` | Quality + resize profile | — |
-| `-max-width` | Max output width (preserves ratio) | — |
-| `-max-height` | Max output height (preserves ratio) | — |
-| `-overwrite` | Replace existing output files | `false` |
-| `-dry-run` | Simulate without writing | `false` |
-| `-verbose` | Per-file decision log (stderr when `-json`) | `false` |
-| `-quiet` | Hide banner; still print final counts | `false` |
-| `-json` | Emit machine-readable JSON manifest on stdout | `false` |
-| `-version` | Print version and exit | — |
-| `-check-path` | Report whether `imag` is on PATH | — |
-| `-install-path` | Register binary on PATH (asks authorization) | — |
-| `-yes` | Auto-confirm authorization prompts | `false` |
-| `-include` | Only process these extensions | all supported |
-| `-exclude` | Skip these extensions | none |
-| `-ignore-dirs` | Skip directories by name | none |
+| `-quality` | `1`–`100` | format default |
+| `-preset` | `seo` \| `ecommerce` \| `thumbnail` | — |
+| `-max-width` / `-max-height` | Cap size (keep aspect, no upscale) | — |
+| `-overwrite` | Replace existing outputs | `false` |
+| `-dry-run` | Simulate | `false` |
+| `-verbose` | Per-file log (stderr if `-json`) | `false` |
+| `-quiet` | Hide banner | `false` |
+| `-json` | JSON manifest on **stdout** | `false` |
+| `-version` | Print version | — |
+| `-check-path` | PATH status | — |
+| `-install-path` | Register on PATH (authorization) | — |
+| `-yes` | Confirm prompts | `false` |
+| `-include` / `-exclude` | Extension filters | — |
+| `-ignore-dirs` | Skip dir basenames | — |
 
-> Go’s `flag` package accepts both `-flag` and `--flag` forms.
+Both `-flag` and `--flag` work.
 
 ### Exit codes
 
 | Code | Meaning |
 |---|---|
 | `0` | Success |
-| `1` | Fatal error (invalid flags, missing input, install failure, …) |
-| `2` | Partial failure — at least one file failed to convert |
+| `1` | Fatal error |
+| `2` | Partial failure (some files failed) |
 
-### JSON report
+### Format auto
+
+| Source | Target |
+|---|---|
+| `png`, `gif`, `bmp` | `webp` |
+| `jpg`, `jpeg`, `jfif`, `tif`, `tiff`, `heic`, `heif` | `avif` |
+| `webp`, `avif` | keep / skip |
+
+HEIC/HEIF decode may still fail (`image: unknown format`). Animated GIF → first frame only.
+
+---
+
+## JSON report
 
 ```bash
 imag -format auto -input ./assets -preset seo -json -quiet
 ```
 
-Stdout is a single JSON object with totals and per-file `items` (paths, status,
-`bytes_in` / `bytes_out` / `bytes_saved`, dimensions). Schema and agent rules:
-local `AGENTS.md` (and the JSON fields are stable for scripts even without it).
+Useful fields: `ok`, `converted`, `failed`, `bytes_*_total`, `items[]` with `source`, `target`, `status`, `bytes_in` / `bytes_out` / `bytes_saved`.
 
-Without `-json`, the human summary also prints size totals when measured:
+Full contract: [`skills/imag/references/cli-contract.md`](skills/imag/references/cli-contract.md).
 
-```text
-Bytes entrada: …
-Bytes saida: …
-Bytes economizados: …
-Reducao: …%
-```
+Human mode also prints size totals when measured (`Bytes entrada` / `saida` / `economizados`).
 
 ---
 
 ## Presets
-
-Presets apply a quality and resize profile in one flag. Manual flags always win over presets.
 
 | Preset | WebP quality | AVIF quality | Max size |
 |---|---|---|---|
@@ -216,113 +258,87 @@ Presets apply a quality and resize profile in one flag. Manual flags always win 
 | `ecommerce` | 80 | 58 | 1600×1600 |
 | `thumbnail` | 72 | 50 | 600×600 |
 
-```bash
-imag -to avif -input ./images -preset thumbnail -quality 65
-```
+Manual flags always override presets.
 
 ---
 
-## Format Auto Mode
+## For AI agents
 
-With `-format auto`, imag picks the best target format based on the source:
-
-| Source | Target |
+| Goal | Do this |
 |---|---|
-| `png`, `gif`, `bmp` | `webp` — better for graphics and transparency |
-| `jpg`, `jpeg`, `jfif`, `tif`, `tiff`, `heic`, `heif` | `avif` — better for photos |
-| `webp`, `avif` | kept as-is — no pointless re-encoding |
+| Discover how to operate imag | Install [`skills/imag`](skills/imag/) or read this README + [cli-contract](skills/imag/references/cli-contract.md) |
+| Install CLI from the repo | [`skills/imag/references/install.md`](skills/imag/references/install.md) or install scripts |
+| Save tokens | Use `-json`; do not load image binaries into vision for size checks |
+| Safe on monorepos | Always `-ignore-dirs node_modules,.git,dist,build,.next` |
+| Failures | Exit `2` / `"ok": false` = partial failure |
 
-> **Note:** HEIC/HEIF may still fail at decode (`image: unknown format`) until a dedicated decoder is wired. Treat that as a known limitation.
-
----
-
-## Quality Defaults
-
-When `-quality` is not set, imag uses web-optimized defaults:
-
-| Format | Default quality |
-|---|---|
-| WebP | 82 |
-| AVIF | 60 |
-
----
-
-## Examples
+**Canonical agent command:**
 
 ```bash
-# Batch convert to AVIF with explicit quality
-imag -to avif -input ./photos -quality 55
+imag -format auto -input <path> -preset seo \
+  -ignore-dirs node_modules,.git,dist,build,.next \
+  -json -quiet
+```
 
-# Resize images to fit inside 1200×1200
-imag -to webp -input ./products -max-width 1200 -max-height 1200
+GitHub-facing git text (commits, tags, release notes) is **English by default**.
 
-# Convert to a separate output folder, preserving directory structure
-imag -to webp -input ./images -output ./optimized
+MCP is optional later; the supported path today is **CLI + skill**.
 
-# Convert a single file
-imag -to avif -input ./banner.png -output ./dist/banner.avif
+---
 
-# Skip gif and bmp, process only jpg and png
-imag -to webp -input ./assets -include png,jpg
+## Documentation
 
-# Ignore build artifacts during recursive walk
-imag -to webp -input ./project -ignore-dirs node_modules,.git,dist,build
+| Doc | Purpose |
+|---|---|
+| [docs/README.md](docs/README.md) | Doc map |
+| [docs/prd/PRODUCT.md](docs/prd/PRODUCT.md) | PRD |
+| [docs/sdd/ARCHITECTURE.md](docs/sdd/ARCHITECTURE.md) | SDD |
+| [docs/backlog/READY.md](docs/backlog/READY.md) | Backlog ready |
+| [docs/backlog/DONE.md](docs/backlog/DONE.md) | Backlog done |
+| [docs/RELEASE.md](docs/RELEASE.md) | How to publish releases |
+| [skills/README.md](skills/README.md) | Skill install & version sync |
+| [VERSION](VERSION) | Current version string |
 
-# Overwrite existing output files
-imag -to webp -input ./images -overwrite
+---
 
-# Automation / agents
-imag -format auto -input ./assets -preset seo -json -quiet \
-  -ignore-dirs node_modules,.git,dist,build,.next
+## Development
+
+```bash
+go get -u ./...
+go mod tidy
+go test ./...
+go build -ldflags "-X main.version=v0.2.0-beta" -o imag.exe ./cmd/imag
 ```
 
 ---
 
-## Verbose Output
+## Releases
 
-```
-[AUTO]      /assets/hero.jpg         → .avif
-[RESIZE]    /assets/hero.jpg         → 2400×1600 to 1600×800
-[CONVERT]   /assets/hero.jpg         → /assets/hero.avif
-[AUTO]      /assets/logo.png         → .webp
-[CONVERT]   /assets/logo.png         → /assets/logo.webp
-[SKIP]      /assets/icon.webp        → already in target format .webp
-[FILTER]    /assets/anim.gif         → extension .gif filtered
-[SKIP-DIR]  /assets/node_modules
-```
+- Pushing `main` alone does **not** publish a Release.  
+- Push a tag `v*` (e.g. `v0.2.0-beta`) or use Actions → **Release** workflow.  
+- Tags with `-beta` are **prereleases** (no green **Latest** badge until a non-prerelease tag).  
+- Details: [docs/RELEASE.md](docs/RELEASE.md).
+
+When releasing: bump `VERSION` + skill `metadata` in `skills/imag/SKILL.md` together.
 
 ---
 
 ## Roadmap
 
-Tracked in the backlog (not duplicated here in full):
-
-- **Ready:** [docs/backlog/READY.md](docs/backlog/READY.md)
-- **Done:** [docs/backlog/DONE.md](docs/backlog/DONE.md)
-
-Highlights still open: `info`/`list`, `imag.json`, metadata strip, package managers, HEIC decoder, internal package split.
+- [docs/backlog/READY.md](docs/backlog/READY.md) · [DONE.md](docs/backlog/DONE.md)  
+- Next ideas: `info`/`list`, only-if-smaller, honest HEIC, package managers  
 
 ---
 
 ## Contributing
 
-Contributions are welcome.
-
-Good ways to help:
-
-- Report bugs and edge cases
-- Improve format support (especially HEIC/HEIF decode)
-- Add tests with real image fixtures
-- Suggest new presets or use-case flows
-- Improve documentation under `docs/`
-
-Please open an issue before submitting a large pull request.
+Issues and PRs welcome. Open an issue before large changes. Prefer English for commit messages and PR titles.
 
 ---
 
 ## License
 
-Source-available. Free for personal and non-commercial use.
-Commercial use requires explicit permission from the author.
+Source-available. Free for personal and non-commercial use.  
+Commercial use requires permission from the author.
 
-See [LICENSE](LICENSE) for full terms.
+See [LICENSE](LICENSE).

@@ -27,9 +27,23 @@ File: `.github/workflows/release.yml`
 
 If every release is `-beta`, the sidebar often shows tags + “Create a new release” without a Latest shortcut. That does **not** mean the Release failed — open https://github.com/BrendownFerreira/imag/releases
 
+## Version sync (CLI + skill)
+
+Before tagging, keep these aligned:
+
+1. Root [`VERSION`](../VERSION) → exact tag string (e.g. `v0.2.1-beta`)
+2. [`skills/imag/SKILL.md`](../skills/imag/SKILL.md) frontmatter:
+   - `metadata.version`
+   - `metadata.imag_cli_min` (usually same as VERSION)
+3. Optional: note in [`skills/imag/references/cli-contract.md`](../skills/imag/references/cli-contract.md)
+4. English commit + English tag message + English release body (workflow)
+
+Agents compare `imag -version` to `imag_cli_min` and upgrade CLI if older.
+
 ## Recommended flow
 
 ```powershell
+# bump VERSION + skill metadata, commit in English
 go test ./...
 git push origin main
 

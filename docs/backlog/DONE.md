@@ -26,7 +26,9 @@ Histórico **enxuto**. Detalhe de uso → README. Detalhe de design → SDD.
 - [x] Estrutura `docs/prd` + `docs/sdd` + `docs/backlog`
 - [x] Remove `Features_Ideas.md` e `docs/AI.md`
 - [x] Contrato local `AGENTS.md` (não forçar publish)
+- [x] Skill package `skills/imag` + install scripts (CLI + skill hosts)
+- [x] Root `VERSION` + README agent/SEO + release version sync
 
 ---
 
-Última consolidação: alinhado ao código em `cmd/imag` com report JSON e path install.
+Última consolidação: skill-ready package + CLI v0.2.0-beta line.

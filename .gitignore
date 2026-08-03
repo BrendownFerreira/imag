@@ -2,20 +2,22 @@
 *.exe
 image-converter/
 
-# local agent workspaces (never commit)
+# local agent workspaces (never commit host copies)
 .agents/
 AGENTS.md
 CLAUDE.md
 .claude/
+.grok/
 
 # local noise
 *.json
 !package.json
 
-# markdown: allow project docs, ignore random local notes at root by default
+# markdown: allow public docs + skills; ignore random root notes
 *.md
 !README.md
 !LICENSE.md
-!Features_Ideas.md
 !docs/
 !docs/**
+!skills/
+!skills/**
