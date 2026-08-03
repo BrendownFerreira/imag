@@ -153,13 +153,36 @@ jobs:
           tag_name: ${{ needs.prepare.outputs.tag }}
           name: ${{ needs.prepare.outputs.release_name }}
           prerelease: ${{ needs.prepare.outputs.prerelease == 'true' }}
-          generate_release_notes: false
+          generate_release_notes: true
           body: |
-            Release automatica gerada pelo GitHub Actions.
+            ## imag `${{ needs.prepare.outputs.tag }}`
 
-            Versao: `${{ needs.prepare.outputs.tag }}`
+            Binários multiplataforma + `SHA256SUMS.txt`.
 
-            Esta release publica os binarios multiplataforma atuais do projeto.
-            O changelog oficial sera preparado apos o fechamento da primeira versao.
+            | Plataforma | Arquivo |
+            |---|---|
+            | Windows amd64 | `imag-${{ needs.prepare.outputs.tag }}-windows-amd64.exe` |
+            | Linux amd64 | `imag-${{ needs.prepare.outputs.tag }}-linux-amd64` |
+            | macOS Intel | `imag-${{ needs.prepare.outputs.tag }}-darwin-amd64` |
+            | macOS Apple Silicon | `imag-${{ needs.prepare.outputs.tag }}-darwin-arm64` |
+
+            ### Instalação rápida
+            1. Baixe o binário da sua plataforma
+            2. Rode `imag -install-path` (pede autorização) ou `imag -install-path -yes`
+            3. Novo terminal → `imag -version`
+
+            ### Documentação
+            - Uso: `README.md`
+            - Como publicar a próxima release: `docs/RELEASE.md`
+            - Produto / design / backlog: `docs/`
+
+            ### Notas (linha 0.2)
+            - `-json` com manifesto de paths e bytes (in/out/saved)
+            - Relatório de tamanho no modo humano
+            - PATH: `-check-path`, `-install-path`
+            - Exit `2` em falha parcial; non-TTY com default `-format auto`
+            - Docs estruturadas (PRD / SDD / backlog)
+
+            Limitações conhecidas: HEIC/HEIF decode parcial; GIF animado = 1º frame; arquivos minúsculos podem crescer.
           files: |
             release-assets/*

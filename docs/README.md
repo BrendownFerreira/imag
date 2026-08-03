@@ -27,6 +27,7 @@ Para **usar a ferramenta**, o ponto de entrada público é o [`README.md`](../RE
 | Entender código, pipeline, decisões | [`sdd/ARCHITECTURE.md`](sdd/ARCHITECTURE.md) |
 | Ver o que falta fazer | [`backlog/READY.md`](backlog/READY.md) |
 | Ver o que já foi entregue | [`backlog/DONE.md`](backlog/DONE.md) |
+| **Publicar release / tag** | [`RELEASE.md`](RELEASE.md) |
 | Rodar `imag` via agente (sessão local) | `AGENTS.md` na raiz |
 | Implementar feature no repo | READY → SDD → código → DONE + README se for público |
 
@@ -48,9 +49,10 @@ docs/
 │   └── PRODUCT.md         ← PRD (Product Requirements)
 ├── sdd/
 │   └── ARCHITECTURE.md    ← SDD (Software Design)
-└── backlog/
-    ├── READY.md           ← a fazer
-    └── DONE.md            ← feito
+├── backlog/
+│   ├── READY.md           ← a fazer
+│   └── DONE.md            ← feito
+└── RELEASE.md             ← como publicar tag + GitHub Release
 ```
 
 | Artefato | Nome comum | Não confundir com |

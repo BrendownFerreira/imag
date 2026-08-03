@@ -67,6 +67,8 @@ Most image optimization tools are either too heavy, require a GUI, or lock featu
 
 Internal docs (product + design + backlog): **[docs/README.md](docs/README.md)** — start there for “which file do I open?”.
 
+How to cut a GitHub Release (tags `v*`, Actions): **[docs/RELEASE.md](docs/RELEASE.md)**.
+
 | Doc | What it is |
 |---|---|
 | [docs/prd/PRODUCT.md](docs/prd/PRODUCT.md) | **PRD** — what the product is / isn’t |
