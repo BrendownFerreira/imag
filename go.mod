@@ -1,4 +1,4 @@
-module github.com/Br3n0k/imag
+module github.com/BrendownFerreira/imag
 
 go 1.26.2
 

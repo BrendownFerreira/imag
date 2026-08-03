@@ -52,7 +52,7 @@ const autoTargetMode = "auto"
 // se ficar "dev" é porque foi compilado direto, sem release — pula o check de update
 var version = "dev"
 
-const githubRepo = "Br3n0k/imag"
+const githubRepo = "BrendownFerreira/imag"
 
 // bate na API do GitHub e devolve a tag mais recente.
 // qualquer erro de rede vira string vazia — não quero que isso quebre a execução principal

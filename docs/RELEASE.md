@@ -38,7 +38,8 @@ O binário embute a versão da tag (`imag -version`).
 
 ## Instalação a partir da release
 
-1. Baixe o binário da sua plataforma na página [Releases](https://github.com/Br3n0k/imag/releases).
+1. Baixe o binário da sua plataforma na página [Releases](https://github.com/BrendownFerreira/imag/releases)
+   (owner atual do repositório: **BrendownFerreira**).
 2. Coloque em um diretório estável (ou rode de onde baixou).
 3. `imag -install-path` (pede autorização) ou `imag -install-path -yes`.
 4. Abra um novo terminal e rode `imag -version`.

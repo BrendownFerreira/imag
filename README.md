@@ -2,10 +2,10 @@
   <h1 align="center">imag</h1>
   <p align="center">A fast, zero-config CLI to batch convert images to WebP and AVIF — built in Go.</p>
   <p align="center">
-    <a href="https://github.com/Br3n0k/imag/releases"><img src="https://img.shields.io/github/v/release/Br3n0k/imag?style=flat-square&color=blue" alt="Latest Release"></a>
-    <a href="https://github.com/Br3n0k/imag/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Source--Available-orange?style=flat-square" alt="License"></a>
+    <a href="https://github.com/BrendownFerreira/imag/releases"><img src="https://img.shields.io/github/v/release/BrendownFerreira/imag?style=flat-square&color=blue" alt="Latest Release"></a>
+    <a href="https://github.com/BrendownFerreira/imag/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Source--Available-orange?style=flat-square" alt="License"></a>
     <img src="https://img.shields.io/badge/go-1.22+-00ADD8?style=flat-square&logo=go" alt="Go Version">
-    <a href="https://github.com/Br3n0k/imag/stargazers"><img src="https://img.shields.io/github/stars/Br3n0k/imag?style=flat-square&color=yellow" alt="Stars"></a>
+    <a href="https://github.com/BrendownFerreira/imag/stargazers"><img src="https://img.shields.io/github/stars/BrendownFerreira/imag?style=flat-square&color=yellow" alt="Stars"></a>
   </p>
 </p>
 
@@ -84,7 +84,7 @@ Local AI agent contract (how to *operate* the CLI in automated sessions): `AGENT
 
 ### Download binary (recommended)
 
-Grab the latest binary for your OS from the [Releases](https://github.com/Br3n0k/imag/releases) page.
+Grab the latest binary for your OS from the [Releases](https://github.com/BrendownFerreira/imag/releases) page.
 Binaries are available for **Windows**, **Linux**, and **macOS**, with SHA256 checksums.
 
 ### Put `imag` on your PATH (recommended)
@@ -105,7 +105,7 @@ imag -install-path -yes     # scripts only, still explicit
 Requires **Go 1.22+** (see `go.mod` for the module Go version).
 
 ```bash
-git clone https://github.com/Br3n0k/imag.git
+git clone https://github.com/BrendownFerreira/imag.git
 cd imag
 go build -o imag ./cmd/imag          # Unix
 go build -o imag.exe ./cmd/imag      # Windows
@@ -115,7 +115,7 @@ go build -o imag.exe ./cmd/imag      # Windows
 Or:
 
 ```bash
-go install github.com/Br3n0k/imag/cmd/imag@latest
+go install github.com/BrendownFerreira/imag/cmd/imag@latest
 ```
 
 ### Develop / update deps / test

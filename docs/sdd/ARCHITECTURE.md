@@ -4,7 +4,7 @@
 |---|---|
 | Tipo | Software Design Document |
 | Status | Ativo — descreve o código **como está** |
-| Módulo | `github.com/Br3n0k/imag` |
+| Módulo | `github.com/BrendownFerreira/imag` |
 | Não é | Wishlist (isso é READY) nem manual de flags (README) |
 
 ---
