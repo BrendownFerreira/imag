@@ -1,4 +1,5 @@
 image-converter/
+.agents/
 *.exe
 *.md
 *.json
