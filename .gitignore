@@ -1,6 +1,21 @@
-image-converter/
-.agents/
+# build artifacts
 *.exe
-*.md
+image-converter/
+
+# local agent workspaces (never commit)
+.agents/
+AGENTS.md
+CLAUDE.md
+.claude/
+
+# local noise
 *.json
+!package.json
+
+# markdown: allow project docs, ignore random local notes at root by default
+*.md
 !README.md
+!LICENSE.md
+!Features_Ideas.md
+!docs/
+!docs/**

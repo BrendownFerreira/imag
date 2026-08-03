@@ -1,0 +1,32 @@
+# Backlog — DONE
+
+Histórico **enxuto**. Detalhe de uso → README. Detalhe de design → SDD.
+
+---
+
+## Conversão (baseline)
+
+- [x] Batch recursivo + workers `NumCPU`
+- [x] Encode WebP / AVIF
+- [x] Presets `seo` / `ecommerce` / `thumbnail`
+- [x] Resize max-width/height sem upscale
+- [x] `-format auto`, dry-run, verbose, include/exclude, ignore-dirs, overwrite
+
+## Automação / agentes
+
+- [x] `-json` (items + bytes_in/out/saved + totais; items ordenados)
+- [x] Resumo humano de bytes / % 
+- [x] Exit `2` em falha parcial de batch
+- [x] `-version`, `-quiet`
+- [x] Non-TTY: default format `auto` (sem prompt)
+- [x] PATH: `-check-path`, `-install-path` (+ `-yes`)
+
+## Docs
+
+- [x] Estrutura `docs/prd` + `docs/sdd` + `docs/backlog`
+- [x] Remove `Features_Ideas.md` e `docs/AI.md`
+- [x] Contrato local `AGENTS.md` (não forçar publish)
+
+---
+
+Última consolidação: alinhado ao código em `cmd/imag` com report JSON e path install.

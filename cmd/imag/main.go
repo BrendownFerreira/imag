@@ -17,7 +17,6 @@ import (
 	"sort"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/gen2brain/avif"
@@ -53,7 +52,7 @@ const autoTargetMode = "auto"
 // se ficar "dev" é porque foi compilado direto, sem release — pula o check de update
 var version = "dev"
 
-const githubRepo = "BrendownFerreira/imag"
+const githubRepo = "Br3n0k/imag"
 
 // bate na API do GitHub e devolve a tag mais recente.
 // qualquer erro de rede vira string vazia — não quero que isso quebre a execução principal
@@ -103,15 +102,6 @@ const (
 	defaultSEOQualityAVIF = 60
 )
 
-// resumo acumulado da execução, exibido no final
-type stats struct {
-	converted   int
-	overwritten int
-	skipped     int
-	failed      int
-	simulated   int
-}
-
 // perfil pronto pra uso — o usuário passa --preset e não precisa ficar ajustando quality e resize na mão
 // cada campo é opcional, só entra quando a flag manual equivalente não foi informada
 type presetProfile struct {
@@ -152,10 +142,18 @@ type config struct {
 	overwrite   bool
 	dryRun      bool
 	verbose     bool
+	quiet       bool
+	jsonOutput  bool
 	preset      string
 	includeExts map[string]struct{}
 	excludeExts map[string]struct{}
 	ignoreDirs  map[string]struct{}
+
+	// meta-comandos (nao disparam conversao)
+	showVersion bool
+	installPath bool
+	assumeYes   bool
+	checkPath   bool
 
 	// marco se a flag foi passada de verdade pra o preset não sobrescrever
 	// o que o usuário escolheu — inclusive quando o valor é 0 pra desativar
@@ -338,6 +336,12 @@ func parseConfig() (config, error) {
 	flag.BoolVar(&cfg.overwrite, "overwrite", false, "Sobrescreve o arquivo de destino quando ele ja existir")
 	flag.BoolVar(&cfg.dryRun, "dry-run", false, "Simula a execucao sem gravar arquivos")
 	flag.BoolVar(&cfg.verbose, "verbose", false, "Exibe logs detalhados por arquivo durante a execucao")
+	flag.BoolVar(&cfg.quiet, "quiet", false, "Reduz saida (so erros e resumo final minimo)")
+	flag.BoolVar(&cfg.jsonOutput, "json", false, "Emite manifesto JSON no stdout (contrato para agentes/CI)")
+	flag.BoolVar(&cfg.showVersion, "version", false, "Exibe a versao e sai")
+	flag.BoolVar(&cfg.installPath, "install-path", false, "Detecta PATH e, com autorizacao, registra imag como comando global")
+	flag.BoolVar(&cfg.assumeYes, "yes", false, "Confirma automaticamente prompts de autorizacao (use com -install-path)")
+	flag.BoolVar(&cfg.checkPath, "check-path", false, "Verifica se imag esta no PATH e sai (exit 0=sim, 1=nao)")
 	flag.StringVar(&includeRaw, "include", "", "Filtra por extensoes de entrada, separadas por virgula. Ex.: png,jpg")
 	flag.StringVar(&excludeRaw, "exclude", "", "Exclui extensoes de entrada, separadas por virgula. Ex.: gif,bmp")
 	flag.StringVar(&ignoreDirsRaw, "ignore-dirs", "", "Ignora diretorios por nome, separados por virgula. Ex.: node_modules,.git,dist")
@@ -353,6 +357,11 @@ func parseConfig() (config, error) {
 			cfg.maxHeightSet = true
 		}
 	})
+
+	// meta-comandos nao precisam de formato/input
+	if cfg.showVersion || cfg.installPath || cfg.checkPath {
+		return cfg, nil
+	}
 
 	if strings.TrimSpace(formatRaw) != "" {
 		formatRaw = strings.TrimSpace(strings.ToLower(formatRaw))
@@ -382,11 +391,19 @@ func parseConfig() (config, error) {
 			}
 		}
 	} else {
-		targetExt, err := askTargetExt()
-		if err != nil {
-			return config{}, err
+		// Agentes/CI/pipes: nunca bloquear em prompt. Default seguro = auto.
+		if !isInteractiveSession() {
+			cfg.targetExt = autoTargetMode
+			if !cfg.quiet {
+				fmt.Fprintf(os.Stderr, "Aviso: formato omitido em sessao nao interativa; usando --format auto\n")
+			}
+		} else {
+			targetExt, err := askTargetExt()
+			if err != nil {
+				return config{}, err
+			}
+			cfg.targetExt = targetExt
 		}
-		cfg.targetExt = targetExt
 	}
 
 	if cfg.inputPath == "" {
@@ -465,10 +482,21 @@ func parseConfig() (config, error) {
 }
 
 func logVerbose(cfg config, format string, args ...any) {
-	if !cfg.verbose {
+	// verbose em JSON vai para stderr para nao corromper o manifesto no stdout
+	if !cfg.verbose || cfg.quiet {
 		return
 	}
+	if cfg.jsonOutput {
+		fmt.Fprintf(os.Stderr, format+"\n", args...)
+		return
+	}
+	fmt.Printf(format+"\n", args...)
+}
 
+func logInfo(cfg config, format string, args ...any) {
+	if cfg.quiet || cfg.jsonOutput {
+		return
+	}
 	fmt.Printf(format+"\n", args...)
 }
 
@@ -494,11 +522,11 @@ func shouldProcessExt(cfg config, ext string) bool {
 }
 
 // entrada pode ser arquivo ou pasta — trato os dois casos aqui pra não duplicar flag parsing
-func convertImages(cfg config) (stats, error) {
-	var result stats
+func convertImages(cfg config) (runReport, error) {
+	report := newRunReport(cfg)
 	inputInfo, err := os.Stat(cfg.inputPath)
 	if err != nil {
-		return result, err
+		return report, err
 	}
 
 	if !inputInfo.IsDir() {
@@ -516,21 +544,33 @@ func convertImages(cfg config) (stats, error) {
 	jobs := make(chan job, numWorkers*2)
 
 	var wg sync.WaitGroup
-	var converted, failed atomic.Int64
+	var mu sync.Mutex
+
+	addItem := func(item fileResult) {
+		mu.Lock()
+		defer mu.Unlock()
+		report.add(item)
+	}
+	markOverwrite := func() {
+		mu.Lock()
+		defer mu.Unlock()
+		report.markOverwritten()
+	}
 
 	for range numWorkers {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			for j := range jobs {
-				if err := convertFile(j.sourcePath, j.targetPath, j.targetExt, j.targetQuality, cfg); err != nil {
-					fmt.Fprintf(os.Stderr, "Falha ao converter %s: %v\n", j.sourcePath, err)
-					logVerbose(cfg, "[FAIL] %s -> %v", j.sourcePath, err)
-					failed.Add(1)
+				out, convErr := convertFile(j.sourcePath, j.targetPath, j.targetExt, j.targetQuality, cfg)
+				if convErr != nil {
+					fmt.Fprintf(os.Stderr, "Falha ao converter %s: %v\n", j.sourcePath, convErr)
+					logVerbose(cfg, "[FAIL] %s -> %v", j.sourcePath, convErr)
+					addItem(fileResultFailed(j.sourcePath, j.targetPath, j.targetExt, j.targetQuality, out, convErr))
 					continue
 				}
-				logVerbose(cfg, "[CONVERT] %s -> %s", j.sourcePath, j.targetPath)
-				converted.Add(1)
+				logVerbose(cfg, "[CONVERT] %s -> %s (%d -> %d bytes)", j.sourcePath, j.targetPath, out.bytesIn, out.bytesOut)
+				addItem(fileResultFromConvert(j.sourcePath, j.targetPath, j.targetExt, j.targetQuality, out, statusConverted, ""))
 			}
 		}()
 	}
@@ -539,8 +579,12 @@ func convertImages(cfg config) (stats, error) {
 
 	walkErr := filepath.WalkDir(cfg.inputPath, func(path string, d fs.DirEntry, walkEntryErr error) error {
 		if walkEntryErr != nil {
-			failed.Add(1)
 			fmt.Fprintf(os.Stderr, "Falha ao acessar %s: %v\n", path, walkEntryErr)
+			addItem(fileResult{
+				Source: path,
+				Status: statusFailed,
+				Error:  walkEntryErr.Error(),
+			})
 			return nil
 		}
 
@@ -564,46 +608,46 @@ func convertImages(cfg config) (stats, error) {
 		}
 
 		if !shouldProcessExt(cfg, ext) {
-			result.skipped++
 			logVerbose(cfg, "[FILTER] %s -> extensao %s filtrada", path, ext)
+			addItem(fileResultSkipped(path, "", "extension filtered", fileSize(path)))
 			return nil
 		}
 
 		if ext == targetExt {
-			result.skipped++
 			logVerbose(cfg, "[SKIP] %s -> ja esta no formato alvo %s", path, targetExt)
+			addItem(fileResultSkipped(path, "", "already target format "+targetExt, fileSize(path)))
 			return nil
 		}
 
 		targetPath, err := buildTargetPath(path, cfg.inputPath, outputRoot, targetExt)
 		if err != nil {
-			failed.Add(1)
 			fmt.Fprintf(os.Stderr, "Falha ao preparar destino %s: %v\n", path, err)
+			addItem(fileResultFailed(path, "", targetExt, targetQuality, convertOutcome{bytesIn: fileSize(path)}, err))
 			return nil
 		}
 
 		targetExists, err := pathExists(targetPath)
 		if err != nil {
-			failed.Add(1)
 			fmt.Fprintf(os.Stderr, "Falha ao verificar %s: %v\n", targetPath, err)
+			addItem(fileResultFailed(path, targetPath, targetExt, targetQuality, convertOutcome{bytesIn: fileSize(path)}, err))
 			return nil
 		}
 
 		// sem overwrite pula; com overwrite deixa passar e conta separado no resumo
 		if targetExists {
 			if !cfg.overwrite {
-				result.skipped++
 				logVerbose(cfg, "[SKIP] %s -> destino ja existe em %s", path, targetPath)
+				addItem(fileResultSkipped(path, targetPath, "destination exists", fileSize(path)))
 				return nil
 			}
-			result.overwritten++
+			markOverwrite()
 			logVerbose(cfg, "[OVERWRITE] %s -> %s", path, targetPath)
 		}
 
 		if cfg.dryRun {
-			// analisa tudo mas não grava nada — útil pra conferir antes de rodar de verdade
-			result.simulated++
+			bytesIn, w, h, _ := probeImage(path)
 			logVerbose(cfg, "[SIMULATE] %s -> %s", path, targetPath)
+			addItem(fileResultSimulated(path, targetPath, targetExt, targetQuality, bytesIn, w, h))
 			return nil
 		}
 
@@ -619,21 +663,19 @@ func convertImages(cfg config) (stats, error) {
 	close(jobs)
 	wg.Wait()
 
-	result.converted = int(converted.Load())
-	result.failed += int(failed.Load())
-
-	return result, walkErr
+	report.finalize()
+	return report, walkErr
 }
 
 // mesma lógica do recursivo mas só pra um arquivo
-func convertSingleFile(cfg config) (stats, error) {
-	var result stats
+func convertSingleFile(cfg config) (runReport, error) {
+	report := newRunReport(cfg)
 
 	inputPath := cfg.inputPath
 	outputPath := cfg.outputPath
 	ext := strings.ToLower(filepath.Ext(inputPath))
 	if _, ok := supportedInputExts[ext]; !ok {
-		return result, fmt.Errorf("arquivo de entrada nao suportado: %s", inputPath)
+		return report, fmt.Errorf("arquivo de entrada nao suportado: %s", inputPath)
 	}
 
 	targetExt := resolveTargetExtForSource(cfg, ext)
@@ -643,52 +685,57 @@ func convertSingleFile(cfg config) (stats, error) {
 	}
 
 	if !shouldProcessExt(cfg, ext) {
-		result.skipped++
 		logVerbose(cfg, "[FILTER] %s -> extensao %s filtrada", inputPath, ext)
-		return result, nil
+		report.add(fileResultSkipped(inputPath, "", "extension filtered", fileSize(inputPath)))
+		return report, nil
 	}
 
 	if ext == targetExt {
-		result.skipped++
 		logVerbose(cfg, "[SKIP] %s -> ja esta no formato alvo %s", inputPath, targetExt)
-		return result, nil
+		report.add(fileResultSkipped(inputPath, "", "already target format "+targetExt, fileSize(inputPath)))
+		return report, nil
 	}
 
 	targetPath, err := resolveSingleFileOutput(inputPath, outputPath, targetExt)
 	if err != nil {
-		return result, err
+		return report, err
 	}
 
 	targetExists, err := pathExists(targetPath)
 	if err != nil {
-		return result, err
+		return report, err
 	}
 
 	if targetExists {
 		if !cfg.overwrite {
-			result.skipped++
 			logVerbose(cfg, "[SKIP] %s -> destino ja existe em %s", inputPath, targetPath)
-			return result, nil
+			report.add(fileResultSkipped(inputPath, targetPath, "destination exists", fileSize(inputPath)))
+			return report, nil
 		}
-		result.overwritten++
+		report.markOverwritten()
 		logVerbose(cfg, "[OVERWRITE] %s -> %s", inputPath, targetPath)
 	}
 
 	if cfg.dryRun {
-		result.simulated++
+		bytesIn, w, h, _ := probeImage(inputPath)
 		logVerbose(cfg, "[SIMULATE] %s -> %s", inputPath, targetPath)
-		return result, nil
+		report.add(fileResultSimulated(inputPath, targetPath, targetExt, targetQuality, bytesIn, w, h))
+		return report, nil
 	}
 
-	if err := convertFile(inputPath, targetPath, targetExt, targetQuality, cfg); err != nil {
-		result.failed++
-		logVerbose(cfg, "[FAIL] %s -> %v", inputPath, err)
-		return result, err
+	out, convErr := convertFile(inputPath, targetPath, targetExt, targetQuality, cfg)
+	if convErr != nil {
+		logVerbose(cfg, "[FAIL] %s -> %v", inputPath, convErr)
+		report.add(fileResultFailed(inputPath, targetPath, targetExt, targetQuality, out, convErr))
+		// mantem compat: arquivo unico com falha de convert retorna error para exit 1
+		// (batch usa exit 2 via report.Failed)
+		return report, convErr
 	}
 
-	result.converted++
-	logVerbose(cfg, "[CONVERT] %s -> %s", inputPath, targetPath)
-	return result, nil
+	logVerbose(cfg, "[CONVERT] %s -> %s (%d -> %d bytes)", inputPath, targetPath, out.bytesIn, out.bytesOut)
+	report.add(fileResultFromConvert(inputPath, targetPath, targetExt, targetQuality, out, statusConverted, ""))
+	report.finalize()
+	return report, nil
 }
 
 func pathExists(path string) (bool, error) {
@@ -769,32 +816,41 @@ func resolveSingleFileOutput(inputPath, outputPath, targetExt string) (string, e
 }
 
 // lê, redimensiona se precisar, codifica — pipeline completo de um arquivo
-func convertFile(sourcePath, targetPath, targetExt string, quality int, cfg config) error {
+func convertFile(sourcePath, targetPath, targetExt string, quality int, cfg config) (convertOutcome, error) {
+	var out convertOutcome
+	out.bytesIn = fileSize(sourcePath)
+
 	img, err := decodeImage(sourcePath)
 	if err != nil {
-		return err
+		return out, err
 	}
 
 	// só redimensiona se o usuário passou algum limite, senão vai no tamanho original mesmo
 	originalBounds := img.Bounds()
+	out.widthIn = originalBounds.Dx()
+	out.heightIn = originalBounds.Dy()
+
 	img, resized := resizeImageIfNeeded(img, cfg)
+	out.widthOut = img.Bounds().Dx()
+	out.heightOut = img.Bounds().Dy()
 	if resized {
 		logVerbose(
 			cfg,
 			"[RESIZE] %s -> %dx%d para %dx%d",
 			sourcePath,
-			originalBounds.Dx(),
-			originalBounds.Dy(),
-			img.Bounds().Dx(),
-			img.Bounds().Dy(),
+			out.widthIn,
+			out.heightIn,
+			out.widthOut,
+			out.heightOut,
 		)
 	}
 
 	if err := encodeImage(targetPath, targetExt, quality, img); err != nil {
-		return err
+		return out, err
 	}
 
-	return nil
+	out.bytesOut = fileSize(targetPath)
+	return out, nil
 }
 
 func decodeImage(path string) (image.Image, error) {
@@ -900,17 +956,54 @@ func encodeImage(path, targetExt string, quality int, img image.Image) (err erro
 }
 
 func main() {
+	cfg, err := parseConfig()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Erro ao preparar execucao: %v\n", err)
+		os.Exit(1)
+	}
+
+	if cfg.showVersion {
+		fmt.Println(version)
+		return
+	}
+
+	if cfg.checkPath {
+		status, pathErr := inspectPathStatus()
+		if pathErr != nil {
+			fmt.Fprintf(os.Stderr, "Erro ao verificar PATH: %v\n", pathErr)
+			os.Exit(1)
+		}
+		if status.OnPATH {
+			fmt.Printf("on-path: true\n")
+			fmt.Printf("resolved: %s\n", status.Resolved)
+			fmt.Printf("current: %s\n", status.ExePath)
+			fmt.Printf("same-binary: %t\n", status.SameBinary)
+			os.Exit(0)
+		}
+		fmt.Printf("on-path: false\n")
+		fmt.Printf("current: %s\n", status.ExePath)
+		fmt.Fprintf(os.Stderr, "Dica: imag -install-path\n")
+		os.Exit(1)
+	}
+
+	if cfg.installPath {
+		if err := runInstallPath(isInteractiveSession(), cfg.assumeYes); err != nil {
+			fmt.Fprintf(os.Stderr, "Erro no install-path: %v\n", err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	// Conversao precisa dos encoders; meta-comandos acima saem antes.
 	webp.Init()
 	avif.InitDecoder()
 	avif.InitEncoder()
 
 	updateCh := startUpdateCheck()
 
-	cfg, err := parseConfig()
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Erro ao preparar execucao: %v\n", err)
-		os.Exit(1)
-	}
+	// Aviso nao bloqueante se o binario atual nao esta no PATH (so TTY humano).
+	// Em -json o aviso vai para stderr via maybeOffer (Fprintf stderr).
+	maybeOfferPathInstall(cfg.quiet || cfg.jsonOutput)
 
 	inputInfo, err := os.Stat(cfg.inputPath)
 	if err != nil {
@@ -919,68 +1012,80 @@ func main() {
 	}
 
 	if inputInfo.IsDir() {
-		fmt.Printf("Diretorio de entrada: %s\n", cfg.inputPath)
+		logInfo(cfg, "Diretorio de entrada: %s", cfg.inputPath)
 	} else {
-		fmt.Printf("Arquivo de entrada: %s\n", cfg.inputPath)
+		logInfo(cfg, "Arquivo de entrada: %s", cfg.inputPath)
 	}
 
 	if cfg.outputPath != "" {
-		fmt.Printf("Destino: %s\n", cfg.outputPath)
+		logInfo(cfg, "Destino: %s", cfg.outputPath)
 	}
 
-	fmt.Printf("Extensao alvo: %s\n", cfg.targetExt)
+	logInfo(cfg, "Extensao alvo: %s", cfg.targetExt)
 	if isAutoTargetMode(cfg.targetExt) {
 		if cfg.qualitySet && cfg.quality > 0 {
-			fmt.Printf("Qualidade: %d\n", cfg.quality)
+			logInfo(cfg, "Qualidade: %d", cfg.quality)
 		} else {
-			fmt.Printf("Qualidade: auto por formato\n")
+			logInfo(cfg, "Qualidade: auto por formato")
 		}
 	} else {
-		fmt.Printf("Qualidade: %d\n", cfg.quality)
+		logInfo(cfg, "Qualidade: %d", cfg.quality)
 	}
 	if cfg.preset != "" {
-		fmt.Printf("Preset: %s\n", cfg.preset)
+		logInfo(cfg, "Preset: %s", cfg.preset)
 	}
 	if cfg.maxWidth > 0 {
-		fmt.Printf("Max-width: %d\n", cfg.maxWidth)
+		logInfo(cfg, "Max-width: %d", cfg.maxWidth)
 	}
 	if cfg.maxHeight > 0 {
-		fmt.Printf("Max-height: %d\n", cfg.maxHeight)
+		logInfo(cfg, "Max-height: %d", cfg.maxHeight)
 	}
-	fmt.Printf("Overwrite: %t\n", cfg.overwrite)
-	fmt.Printf("Dry-run: %t\n", cfg.dryRun)
-	fmt.Printf("Verbose: %t\n", cfg.verbose)
+	logInfo(cfg, "Overwrite: %t", cfg.overwrite)
+	logInfo(cfg, "Dry-run: %t", cfg.dryRun)
+	logInfo(cfg, "Verbose: %t", cfg.verbose)
 	if hasExtFilter(cfg.includeExts) {
-		fmt.Printf("Include: %s\n", strings.Join(sortedKeys(cfg.includeExts), ","))
+		logInfo(cfg, "Include: %s", strings.Join(sortedKeys(cfg.includeExts), ","))
 	}
 	if hasExtFilter(cfg.excludeExts) {
-		fmt.Printf("Exclude: %s\n", strings.Join(sortedKeys(cfg.excludeExts), ","))
+		logInfo(cfg, "Exclude: %s", strings.Join(sortedKeys(cfg.excludeExts), ","))
 	}
 	if len(cfg.ignoreDirs) > 0 {
-		fmt.Printf("Ignore-dirs: %s\n", strings.Join(sortedKeys(cfg.ignoreDirs), ","))
+		logInfo(cfg, "Ignore-dirs: %s", strings.Join(sortedKeys(cfg.ignoreDirs), ","))
 	}
 
-	result, err := convertImages(cfg)
+	report, err := convertImages(cfg)
 	if err != nil {
+		// Em -json ainda emitimos o manifesto parcial se houver items; senao erro so.
+		if cfg.jsonOutput && len(report.Items) > 0 {
+			report.OK = false
+			_ = writeJSONReport(os.Stdout, report)
+		}
 		fmt.Fprintf(os.Stderr, "Erro durante a conversao: %v\n", err)
 		os.Exit(1)
 	}
 
-	fmt.Printf("Convertidas: %d\n", result.converted)
-	fmt.Printf("Sobrescritas: %d\n", result.overwritten)
-	fmt.Printf("Ignoradas: %d\n", result.skipped)
-	fmt.Printf("Falhas: %d\n", result.failed)
-	if cfg.dryRun {
-		fmt.Printf("Simuladas: %d\n", result.simulated)
+	if cfg.jsonOutput {
+		if err := writeJSONReport(os.Stdout, report); err != nil {
+			fmt.Fprintf(os.Stderr, "Erro ao emitir JSON: %v\n", err)
+			os.Exit(1)
+		}
+	} else {
+		printHumanReport(cfg, report)
 	}
 
 	select {
 	case latest, ok := <-updateCh:
-		if ok {
+		if ok && !cfg.quiet && !cfg.jsonOutput {
 			fmt.Printf("\nNova versao disponivel: %s → %s\n", version, latest)
 			fmt.Printf("https://github.com/%s/releases/latest\n", githubRepo)
 		}
 	default:
+	}
+
+	// Exit codes estaveis para CI e agentes:
+	// 0 = ok, 1 = erro fatal (ja tratado acima), 2 = falhas parciais em arquivos
+	if report.Failed > 0 {
+		os.Exit(2)
 	}
 }
 
