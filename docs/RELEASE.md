@@ -87,12 +87,13 @@ If Actions fails (queue timeout, runner not acquired, 5xx):
 
 Before tagging, keep these aligned:
 
-1. Root [`VERSION`](../VERSION) → exact tag string (e.g. `v0.2.2`)
-2. [`skills/imag/SKILL.md`](../skills/imag/SKILL.md) frontmatter:
+1. Root [`VERSION`](../VERSION) → exact tag string (e.g. `v0.2.3`)
+2. [`cmd/imag/VERSION`](../cmd/imag/VERSION) → **same string** (embedded for `go install`)
+3. [`skills/imag/SKILL.md`](../skills/imag/SKILL.md) frontmatter:
    - `metadata.version`
    - `metadata.imag_cli_min` (usually same as VERSION)
-3. Optional: note in [`skills/imag/references/cli-contract.md`](../skills/imag/references/cli-contract.md)
-4. English commit + English tag message + English release body
+4. Optional: note in [`skills/imag/references/cli-contract.md`](../skills/imag/references/cli-contract.md)
+5. English commit + English tag message + English release body
 
 Agents compare `imag -version` to `imag_cli_min` and may **notify** about updates (see skill update policy). They must not silent-upgrade.
 
@@ -115,6 +116,12 @@ Binary embeds the tag (`imag -version`).
 ---
 
 ## Release line notes
+
+### v0.2.3 (stable)
+
+- **`go install` reports a real version** via embedded `cmd/imag/VERSION` (no longer stuck on `dev` without ldflags)
+- Docs: PATH shadowing when `~/.local/bin` (from `-install-path`) masks `GOPATH/bin` after `go install`
+- Keep root `VERSION` and `cmd/imag/VERSION` in sync on every release
 
 ### v0.2.2 (stable)
 

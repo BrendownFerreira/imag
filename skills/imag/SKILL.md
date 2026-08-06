@@ -8,8 +8,8 @@ description: >
   "convert to avif", "export png", "export jpeg", "optimize images", "compress assets",
   "image CLI", "batch images".
 metadata:
-  version: "0.2.2"
-  imag_cli_min: "v0.2.2"
+  version: "0.2.3"
+  imag_cli_min: "v0.2.3"
   homepage: "https://github.com/BrendownFerreira/imag"
   repository: "https://github.com/BrendownFerreira/imag"
   license: "source-available"

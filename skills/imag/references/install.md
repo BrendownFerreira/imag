@@ -20,8 +20,24 @@ imag -install-path -yes     # only with user approval
 
 ```bash
 go install github.com/BrendownFerreira/imag/cmd/imag@latest
-# ensure $(go env GOPATH)/bin is on PATH
+# binary lands in: $(go env GOPATH)/bin  (Windows: %USERPROFILE%\go\bin)
+# ensure that directory is on PATH *and* is the first imag.exe found
 imag -version
+```
+
+**Important (PATH shadowing):**
+
+- `go install` always writes to `GOPATH/bin` (or `GOBIN`), **never** to `~/.local/bin`.
+- If you previously ran `imag -install-path`, an older copy may sit in `~/.local/bin` **earlier** on PATH and mask the Go install.
+- Fix: remove/rename the old `imag.exe`, **or** put `%USERPROFILE%\go\bin` before `~\.local\bin` on PATH, **or** re-run `-install-path` after `go install` to copy the new binary.
+
+```powershell
+# see which binary you actually run
+where.exe imag
+go env GOPATH
+# force refresh from module
+go install github.com/BrendownFerreira/imag/cmd/imag@latest
+& "$(go env GOPATH)\bin\imag.exe" -version
 ```
 
 ### Option 3 — scripts from a clone

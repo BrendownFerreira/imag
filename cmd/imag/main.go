@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	_ "embed"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -27,6 +28,12 @@ import (
 	xdraw "golang.org/x/image/draw"
 	_ "golang.org/x/image/tiff"
 )
+
+// Fonte de verdade embutida para go install / go build sem ldflags.
+// Em release, -X main.version=... ainda pode sobrescrever.
+//
+//go:embed VERSION
+var embeddedVersion string
 
 var supportedInputExts = map[string]struct{}{
 	".jpg":  {},
@@ -55,9 +62,18 @@ var targetExts = map[string]struct{}{
 
 const autoTargetMode = "auto"
 
-// injetado via ldflags no build: -X main.version=vX.Y.Z
-// se ficar "dev" é porque foi compilado direto, sem release — pula o check de update
+// version: ldflags "-X main.version=..." tem prioridade; senao usa VERSION embutido.
+// "dev" so aparece se o embed estiver vazio (nao deveria no repo).
 var version = "dev"
+
+func init() {
+	if version != "dev" && strings.TrimSpace(version) != "" {
+		return
+	}
+	if v := strings.TrimSpace(embeddedVersion); v != "" {
+		version = v
+	}
+}
 
 const githubRepo = "BrendownFerreira/imag"
 

@@ -5,8 +5,20 @@ import (
 	"image/color"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
+
+func TestEmbeddedVersionPresent(t *testing.T) {
+	t.Parallel()
+
+	if strings.TrimSpace(embeddedVersion) == "" {
+		t.Fatal("embedded VERSION must not be empty (go install relies on it)")
+	}
+	if !strings.HasPrefix(strings.TrimSpace(embeddedVersion), "v") {
+		t.Fatalf("embedded VERSION should look like a tag, got %q", embeddedVersion)
+	}
+}
 
 func TestNormalizeExt(t *testing.T) {
 	t.Parallel()
