@@ -1,6 +1,7 @@
 # build artifacts
 *.exe
 image-converter/
+dist-release/
 
 # local agent workspaces (never commit host copies)
 .agents/

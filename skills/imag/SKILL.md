@@ -8,8 +8,8 @@ description: >
   "convert to avif", "export png", "export jpeg", "optimize images", "compress assets",
   "image CLI", "batch images".
 metadata:
-  version: "0.2.1"
-  imag_cli_min: "v0.2.1"
+  version: "0.2.2"
+  imag_cli_min: "v0.2.2"
   homepage: "https://github.com/BrendownFerreira/imag"
   repository: "https://github.com/BrendownFerreira/imag"
   license: "source-available"
@@ -33,8 +33,19 @@ imag -check-path
 | Result | Action |
 |---|---|
 | Command missing / not on PATH | Install CLI — see [references/install.md](references/install.md). Prefer GitHub Release binary or `go install github.com/BrendownFerreira/imag/cmd/imag@latest` |
-| Version older than `metadata.imag_cli_min` | Upgrade CLI (same install paths). Do not use flags from a newer skill on an old binary |
+| Version older than `metadata.imag_cli_min` | Tell the user the skill expects a newer CLI; **ask** if they want you to upgrade it (or they prefer to do it). Do **not** upgrade without a clear yes. |
 | `on-path: true` | Proceed |
+| JSON `update_available: true` or stderr `update available:` | **Notify the user** (installed → `latest_version` + Releases URL). **Ask** whether they want to update themselves **or** want you to update for them. Continue the current task with the installed binary. **Never** upgrade alone. |
+
+### Update policy (non-negotiable)
+
+When an update is available (JSON fields, stderr line, or skill `imag_cli_min` ahead of `imag -version`):
+
+1. **Tell** the user clearly (versions + https://github.com/BrendownFerreira/imag/releases/latest).  
+2. **Offer a choice**, e.g. stay as-is / they update later / you run the upgrade for them.  
+3. **Wait for an explicit decision.** No silent `go install`, no silent download, no `-install-path -yes` “por precaução”.  
+4. Only after **yes, you may update for me** (or equivalent): use install paths from [references/install.md](references/install.md).  
+5. Do **not** block conversion just because an update exists.
 
 Never run `imag -install-path -yes` without **explicit user approval**.
 
@@ -92,6 +103,7 @@ imag -format jpeg -input <src> -output <out-dir> -quality 85 -json -quiet
 7. Do **not** claim HEIC works if items show `failed`.
 8. Do **not** open image binaries in vision just to “check compression” — read `bytes_*`.
 9. Default delivery for web/SEO is **`auto` / webp / avif**. Use **`png` / `jpeg` / `jpg` only when the user asks for classic export**.
+10. On `update_available` / newer skill min: **notify + ask** (user updates vs agent updates). Never upgrade without a decision.
 
 ## 3) Exit codes
 

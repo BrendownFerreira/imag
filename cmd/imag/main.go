@@ -86,7 +86,7 @@ func fetchLatestVersion() string {
 }
 
 // dispara o check em background e devolve um canal.
-// no main faço um select sem bloquear no final — se já chegou exibe, se não chegou ignora
+// o HTTP tem timeout curto; no fim do run esperamos o canal (no máximo ~3s).
 func startUpdateCheck() <-chan string {
 	ch := make(chan string, 1)
 	if version == "dev" {
@@ -101,6 +101,37 @@ func startUpdateCheck() <-chan string {
 		}
 	}()
 	return ch
+}
+
+// espera o check de update; string vazia = sem update, offline, ou build dev.
+func waitUpdateCheck(ch <-chan string) string {
+	latest, ok := <-ch
+	if !ok {
+		return ""
+	}
+	return latest
+}
+
+// preenche report + stderr para agentes. nunca instala nada; nao muda exit code.
+func applyUpdateHint(cfg config, report *runReport, latest string) {
+	if latest == "" {
+		return
+	}
+	report.UpdateAvailable = true
+	report.LatestVersion = latest
+
+	// agentes (-json): campos no manifesto + linha no stderr (stdout fica so JSON)
+	if cfg.jsonOutput {
+		fmt.Fprintf(os.Stderr, "update available: %s → %s (https://github.com/%s/releases/latest)\n", version, latest, githubRepo)
+	}
+}
+
+func printHumanUpdateHint(cfg config, latest string) {
+	if latest == "" || cfg.quiet || cfg.jsonOutput {
+		return
+	}
+	fmt.Printf("\nNova versao disponivel: %s → %s\n", version, latest)
+	fmt.Printf("https://github.com/%s/releases/latest\n", githubRepo)
 }
 
 // testei bastante esses valores — bom equilíbrio entre peso e qualidade pra assets web
@@ -1111,15 +1142,20 @@ func main() {
 	}
 
 	report, err := convertImages(cfg)
+	// Update check em paralelo: espera no max o timeout HTTP (~3s) se a conversao foi rapida.
+	latest := waitUpdateCheck(updateCh)
 	if err != nil {
 		// Em -json ainda emitimos o manifesto parcial se houver items; senao erro so.
 		if cfg.jsonOutput && len(report.Items) > 0 {
 			report.OK = false
+			applyUpdateHint(cfg, &report, latest)
 			_ = writeJSONReport(os.Stdout, report)
 		}
 		fmt.Fprintf(os.Stderr, "Erro durante a conversao: %v\n", err)
 		os.Exit(1)
 	}
+
+	applyUpdateHint(cfg, &report, latest)
 
 	if cfg.jsonOutput {
 		if err := writeJSONReport(os.Stdout, report); err != nil {
@@ -1128,19 +1164,12 @@ func main() {
 		}
 	} else {
 		printHumanReport(cfg, report)
-	}
-
-	select {
-	case latest, ok := <-updateCh:
-		if ok && !cfg.quiet && !cfg.jsonOutput {
-			fmt.Printf("\nNova versao disponivel: %s → %s\n", version, latest)
-			fmt.Printf("https://github.com/%s/releases/latest\n", githubRepo)
-		}
-	default:
+		printHumanUpdateHint(cfg, latest)
 	}
 
 	// Exit codes estaveis para CI e agentes:
 	// 0 = ok, 1 = erro fatal (ja tratado acima), 2 = falhas parciais em arquivos
+	// Update disponivel NUNCA muda o exit code.
 	if report.Failed > 0 {
 		os.Exit(2)
 	}

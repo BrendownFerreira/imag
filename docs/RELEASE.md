@@ -8,51 +8,93 @@ Versioned guide for humans and agents. Local mirror also lives in `AGENTS.md` §
 
 Portuguese is fine for internal docs (`docs/prd`, `docs/sdd`, `docs/backlog`) and local `AGENTS.md` notes.
 
-## What triggers the workflow
+## Preferred path: **local build + API upload**
+
+GitHub Actions hosted runners have been unreliable for this repo (jobs stuck in queue / “not acquired by runner”).  
+**Default:** build multi-platform binaries on a developer machine and publish the Release via GitHub API (or `gh release create`).
+
+Use **Actions only as fallback** if local cross-compile or upload fails.
+
+### A) Primary — local release (recommended)
+
+```powershell
+# 1) Sync versions, commit in English, push main
+# VERSION, skills/imag/SKILL.md, cli-contract, release notes
+
+go test ./...
+git push origin main
+
+$tag = "v0.2.2"   # example
+git tag -a $tag -m "imag $tag"
+git push origin $tag
+
+# 2) Cross-compile (CGO off; pure Go + purego encoders)
+$dist = "dist-release"
+Remove-Item -Recurse -Force $dist -ErrorAction SilentlyContinue
+New-Item -ItemType Directory $dist | Out-Null
+
+foreach ($t in @(
+  @{ goos="windows"; goarch="amd64"; ext=".exe" },
+  @{ goos="linux";   goarch="amd64"; ext="" },
+  @{ goos="darwin";  goarch="amd64"; ext="" },
+  @{ goos="darwin";  goarch="arm64"; ext="" }
+)) {
+  $out = Join-Path $dist ("imag-{0}-{1}-{2}{3}" -f $tag, $t.goos, $t.goarch, $t.ext)
+  $env:GOOS = $t.goos; $env:GOARCH = $t.goarch; $env:CGO_ENABLED = "0"
+  go build -trimpath -ldflags "-s -w -X main.version=$tag" -o $out ./cmd/imag
+}
+Remove-Item Env:GOOS, Env:GOARCH, Env:CGO_ENABLED -ErrorAction SilentlyContinue
+
+# SHA256SUMS.txt (same layout as Linux sha256sum)
+Get-ChildItem $dist -File | Sort-Object Name | ForEach-Object {
+  "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
+} | Set-Content (Join-Path $dist "SHA256SUMS.txt") -Encoding ascii
+
+# 3) Create GitHub Release (stable = no hyphen in tag → not prerelease)
+# With GitHub CLI:
+#   gh release create $tag ./dist-release/* --title "imag $tag" --notes-file notes.md
+# Or REST: POST /repos/{owner}/{repo}/releases then upload assets to upload_url
+```
+
+Release body should be **English**, focused on user-facing changes. Mark `prerelease: false` for tags without `-` (e.g. `v0.2.2`).
+
+Do **not** commit `dist-release/`; keep it local (or add to `.gitignore` if it keeps showing up).
+
+### B) Fallback — GitHub Actions
 
 File: `.github/workflows/release.yml`
 
 | Event | Creates a Release? |
 |---|---|
 | `git push origin main` | **No** |
-| Push tag `v*` (e.g. `v0.2.0-beta`) | **Yes** |
+| Push tag `v*` | **Yes** (if runners pick up the job) |
 | Actions → Release → Run workflow + version | **Yes** (creates tag if missing) |
+
+If Actions fails (queue timeout, runner not acquired, 5xx):
+
+1. Cancel the run  
+2. Use **path A** (local build + API)  
+3. Do **not** delete a good tag just to re-trigger CI unless necessary  
 
 ### Prerelease vs green **Latest**
 
 | Tag | Marked as | Repo UI |
 |---|---|---|
 | `v0.2.0-beta` (contains `-`) | Pre-release | Visible under Releases; **no** green Latest |
-| `v0.2.0` (no pre suffix) | Full release | Can show as **Latest** |
-
-If every release is `-beta`, the sidebar often shows tags + “Create a new release” without a Latest shortcut. That does **not** mean the Release failed — open https://github.com/BrendownFerreira/imag/releases
+| `v0.2.2` (no pre suffix) | Full release | Can show as **Latest** |
 
 ## Version sync (CLI + skill)
 
 Before tagging, keep these aligned:
 
-1. Root [`VERSION`](../VERSION) → exact tag string (e.g. `v0.2.1-beta`)
+1. Root [`VERSION`](../VERSION) → exact tag string (e.g. `v0.2.2`)
 2. [`skills/imag/SKILL.md`](../skills/imag/SKILL.md) frontmatter:
    - `metadata.version`
    - `metadata.imag_cli_min` (usually same as VERSION)
 3. Optional: note in [`skills/imag/references/cli-contract.md`](../skills/imag/references/cli-contract.md)
-4. English commit + English tag message + English release body (workflow)
+4. English commit + English tag message + English release body
 
-Agents compare `imag -version` to `imag_cli_min` and upgrade CLI if older.
-
-## Recommended flow
-
-```powershell
-# bump VERSION + skill metadata, commit in English
-go test ./...
-git push origin main
-
-# English tag message
-git tag -a v0.2.1-beta -m "imag v0.2.1-beta"
-git push origin v0.2.1-beta
-```
-
-Watch **GitHub → Actions → Release**.
+Agents compare `imag -version` to `imag_cli_min` and may **notify** about updates (see skill update policy). They must not silent-upgrade.
 
 ## Artifacts
 
@@ -73,6 +115,14 @@ Binary embeds the tag (`imag -version`).
 ---
 
 ## Release line notes
+
+### v0.2.2 (stable)
+
+- **Update awareness (agents + humans):** after conversion, optional JSON `update_available` + `latest_version` when a newer stable GitHub Latest exists
+- With `-json`, the same tip is also printed on **stderr** (stdout stays pure JSON)
+- Skill policy: **notify the user and ask** (self-update vs agent updates) — never auto-upgrade without an explicit decision
+- Does **not** change exit codes; does **not** install anything by itself
+- Release process docs: **local build primary**, Actions fallback
 
 ### v0.2.1 (stable)
 

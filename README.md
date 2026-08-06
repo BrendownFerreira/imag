@@ -34,7 +34,7 @@ $ imag -format auto -input ./assets -preset ecommerce -json -quiet
 }
 ```
 
-Current version line: see [`VERSION`](VERSION) (e.g. `v0.2.1`).
+Current version line: see [`VERSION`](VERSION) (e.g. `v0.2.2`).
 
 ---
 
@@ -134,7 +134,7 @@ cd imag
 git clone https://github.com/BrendownFerreira/imag.git
 cd imag
 go build -ldflags "-X main.version=$(tr -d '[:space:]' < VERSION)" -o imag ./cmd/imag
-# Windows: go build -ldflags "-X main.version=v0.2.1" -o imag.exe ./cmd/imag
+# Windows: go build -ldflags "-X main.version=v0.2.2" -o imag.exe ./cmd/imag
 imag -install-path   # optional
 ```
 
@@ -258,6 +258,8 @@ imag -format auto -input ./assets -preset seo -json -quiet
 ```
 
 Useful fields: `ok`, `converted`, `failed`, `bytes_*_total`, `items[]` with `source`, `target`, `status`, `bytes_in` / `bytes_out` / `bytes_saved`.
+
+Optional update hint (newer stable [Release](https://github.com/BrendownFerreira/imag/releases/latest)): `update_available`, `latest_version`. **Informational only** — no auto-install, no exit-code change. With `-json`, the same tip is also printed on **stderr**. Agents should **tell the user and ask** before upgrading.
 
 Full contract: [`skills/imag/references/cli-contract.md`](skills/imag/references/cli-contract.md).
 

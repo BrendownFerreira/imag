@@ -40,21 +40,24 @@ type fileResult struct {
 
 // runReport e o documento unico impresso com -json.
 type runReport struct {
-	OK          bool         `json:"ok"`
-	Version     string       `json:"version"`
-	DryRun      bool         `json:"dry_run"`
-	TargetMode  string       `json:"target_mode"`
-	Input       string       `json:"input"`
-	Output      string       `json:"output,omitempty"`
-	Converted   int          `json:"converted"`
-	Overwritten int          `json:"overwritten"`
-	Skipped     int          `json:"skipped"`
-	Failed      int          `json:"failed"`
-	Simulated   int          `json:"simulated"`
-	BytesIn     int64        `json:"bytes_in_total"`
-	BytesOut    int64        `json:"bytes_out_total"`
-	BytesSaved  int64        `json:"bytes_saved_total"`
-	Items       []fileResult `json:"items"`
+	OK          bool   `json:"ok"`
+	Version     string `json:"version"`
+	DryRun      bool   `json:"dry_run"`
+	TargetMode  string `json:"target_mode"`
+	Input       string `json:"input"`
+	Output      string `json:"output,omitempty"`
+	Converted   int    `json:"converted"`
+	Overwritten int    `json:"overwritten"`
+	Skipped     int    `json:"skipped"`
+	Failed      int    `json:"failed"`
+	Simulated   int    `json:"simulated"`
+	BytesIn     int64  `json:"bytes_in_total"`
+	BytesOut    int64  `json:"bytes_out_total"`
+	BytesSaved  int64  `json:"bytes_saved_total"`
+	// Aviso opcional de update (GitHub releases/latest). Nunca força upgrade.
+	UpdateAvailable bool         `json:"update_available,omitempty"`
+	LatestVersion   string       `json:"latest_version,omitempty"`
+	Items           []fileResult `json:"items"`
 }
 
 // convertOutcome dados medidos de uma conversao real.

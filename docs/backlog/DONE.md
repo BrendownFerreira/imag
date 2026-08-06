@@ -32,4 +32,10 @@ Histórico **enxuto**. Detalhe de uso → README. Detalhe de design → SDD.
 
 ---
 
-Última consolidação: export PNG/JPEG + skill/docs sync na linha **v0.2.1** (stable).
+## Update awareness
+
+- [x] JSON `update_available` / `latest_version` + stderr tip with `-json`
+- [x] Skill policy: notify + ask before upgrade
+- [x] Release docs: local build primary, Actions fallback
+
+Última consolidação: update awareness na linha **v0.2.2** (stable).

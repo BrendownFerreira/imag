@@ -69,6 +69,10 @@ func TestWriteJSONReportStableKeys(t *testing.T) {
 			t.Fatalf("missing key %q in %s", key, buf.String())
 		}
 	}
+	// update_* so aparecem quando ha update (omitempty)
+	if _, ok := decoded["update_available"]; ok {
+		t.Fatal("did not expect update_available without hint")
+	}
 
 	items, ok := decoded["items"].([]any)
 	if !ok || len(items) != 1 {
@@ -80,6 +84,34 @@ func TestWriteJSONReportStableKeys(t *testing.T) {
 	}
 	if item["bytes_in"] != float64(1234) {
 		t.Fatalf("bytes_in=%v", item["bytes_in"])
+	}
+}
+
+func TestWriteJSONReportUpdateFields(t *testing.T) {
+	t.Parallel()
+
+	r := newRunReport(config{targetExt: ".webp", inputPath: "/in"})
+	r.Version = "v0.1.0"
+	r.UpdateAvailable = true
+	r.LatestVersion = "v0.2.1"
+
+	var buf bytes.Buffer
+	if err := writeJSONReport(&buf, r); err != nil {
+		t.Fatalf("writeJSONReport: %v", err)
+	}
+
+	var decoded map[string]any
+	if err := json.Unmarshal(buf.Bytes(), &decoded); err != nil {
+		t.Fatalf("json.Unmarshal: %v", err)
+	}
+	if decoded["update_available"] != true {
+		t.Fatalf("update_available=%v", decoded["update_available"])
+	}
+	if decoded["latest_version"] != "v0.2.1" {
+		t.Fatalf("latest_version=%v", decoded["latest_version"])
+	}
+	if decoded["version"] != "v0.1.0" {
+		t.Fatalf("version=%v", decoded["version"])
 	}
 }
 

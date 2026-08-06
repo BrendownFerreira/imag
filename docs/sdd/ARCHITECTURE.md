@@ -70,6 +70,7 @@ Dry-run: não grava; `probeImage` (Stat + `DecodeConfig`) → item `simulated`.
 | Workers | `runtime.NumCPU()` |
 | Overwrite | contado quando destino existe e `-overwrite`; conversão ainda pode falhar depois |
 | JSON | stdout só o documento; verbose → stderr |
+| Update check | background `releases/latest`; JSON `update_available`/`latest_version`; stderr com `-json`; nunca muda exit code nem instala |
 | Items | ordenados por `source` em `finalize()` |
 | Non-TTY sem `-format`/`-to` | assume `auto` + aviso stderr |
 

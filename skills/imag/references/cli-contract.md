@@ -1,6 +1,6 @@
 # imag CLI contract (agents)
 
-Compatible CLI: **>= v0.2.1** (see repo root `VERSION` and skill `metadata.imag_cli_min`).
+Compatible CLI: **>= v0.2.2** (see repo root `VERSION` and skill `metadata.imag_cli_min`).
 
 ## Flags (high value)
 
@@ -39,6 +39,18 @@ Compatible CLI: **>= v0.2.1** (see repo root `VERSION` and skill `metadata.imag_
 `ok`, `version`, `dry_run`, `target_mode`, `input`, `output`,  
 `converted`, `overwritten`, `skipped`, `failed`, `simulated`,  
 `bytes_in_total`, `bytes_out_total`, `bytes_saved_total`, `items[]`
+
+Optional (only when a newer **stable** GitHub Release exists and the check finishes):
+
+| Field | Meaning |
+|---|---|
+| `update_available` | `true` if installed CLI ≠ `releases/latest` |
+| `latest_version` | remote tag (e.g. `v0.2.1`) |
+
+With `-json`, also one **stderr** line:  
+`update available: <installed> → <latest> (https://github.com/…/releases/latest)`
+
+**Agent policy:** notify the user; ask if they want to update themselves or want the agent to do it; **never** upgrade without an explicit decision. Update hints never change exit codes.
 
 `target_mode` is `auto` or a dotted ext: `.webp`, `.avif`, `.png`, `.jpeg`, `.jpg`.
 
