@@ -87,7 +87,7 @@ If Actions fails (queue timeout, runner not acquired, 5xx):
 
 Before tagging, keep these aligned:
 
-1. Root [`VERSION`](../VERSION) → exact tag string (e.g. `v0.2.3`)
+1. Root [`VERSION`](../VERSION) → exact tag string (e.g. `v0.2.4`)
 2. [`cmd/imag/VERSION`](../cmd/imag/VERSION) → **same string** (embedded for `go install`)
 3. [`skills/imag/SKILL.md`](../skills/imag/SKILL.md) frontmatter:
    - `metadata.version`
@@ -116,6 +116,14 @@ Binary embeds the tag (`imag -version`).
 ---
 
 ## Release line notes
+
+### v0.2.4 (stable)
+
+- **PATH sync after `go install`:** `-install-path` overwrites the first PATH `imag` when it differs from this binary
+- `imag -version` / `-check-path` report `path-mismatch` + refresh hint
+- Update tips include: `go install` **then** `"$(go env GOPATH)/bin/imag" -install-path -yes`
+- `install-cli.ps1` / `install-cli.sh`: prefer `GOBIN` on an existing user PATH bin, then always run `-install-path -yes`
+- E2E-tested locally before release
 
 ### v0.2.3 (stable)
 

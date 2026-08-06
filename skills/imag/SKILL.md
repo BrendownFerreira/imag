@@ -8,8 +8,8 @@ description: >
   "convert to avif", "export png", "export jpeg", "optimize images", "compress assets",
   "image CLI", "batch images".
 metadata:
-  version: "0.2.3"
-  imag_cli_min: "v0.2.3"
+  version: "0.2.4"
+  imag_cli_min: "v0.2.4"
   homepage: "https://github.com/BrendownFerreira/imag"
   repository: "https://github.com/BrendownFerreira/imag"
   license: "source-available"
@@ -44,7 +44,19 @@ When an update is available (JSON fields, stderr line, or skill `imag_cli_min` a
 1. **Tell** the user clearly (versions + https://github.com/BrendownFerreira/imag/releases/latest).  
 2. **Offer a choice**, e.g. stay as-is / they update later / you run the upgrade for them.  
 3. **Wait for an explicit decision.** No silent `go install`, no silent download, no `-install-path -yes` “por precaução”.  
-4. Only after **yes, you may update for me** (or equivalent): use install paths from [references/install.md](references/install.md).  
+4. Only after **yes, you may update for me** (or equivalent), run **both** steps (Go alone is not enough if PATH has an older copy):
+
+```bash
+go install github.com/BrendownFerreira/imag/cmd/imag@latest
+"$(go env GOPATH)/bin/imag" -install-path -yes
+```
+
+```powershell
+go install github.com/BrendownFerreira/imag/cmd/imag@latest
+& "$(go env GOPATH)\bin\imag.exe" -install-path -yes
+```
+
+`-install-path` overwrites the first `imag` on PATH with this binary (typical after `go install` into `GOPATH/bin`).  
 5. Do **not** block conversion just because an update exists.
 
 Never run `imag -install-path -yes` without **explicit user approval**.

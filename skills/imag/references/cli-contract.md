@@ -1,6 +1,6 @@
 # imag CLI contract (agents)
 
-Compatible CLI: **>= v0.2.3** (see repo root `VERSION` and skill `metadata.imag_cli_min`).
+Compatible CLI: **>= v0.2.4** (see repo root `VERSION` and skill `metadata.imag_cli_min`).
 
 ## Flags (high value)
 

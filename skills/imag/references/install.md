@@ -16,29 +16,35 @@ imag -install-path          # interactive
 imag -install-path -yes     # only with user approval
 ```
 
-### Option 2 — Go
+### Option 2 — Go (recommended recipe)
+
+`go install` alone only updates `GOPATH/bin` (or `GOBIN`). If you once ran `-install-path`, PATH often still hits an **older copy** first (e.g. `~/.local/bin`).
+
+**Always pair update + PATH sync:**
 
 ```bash
 go install github.com/BrendownFerreira/imag/cmd/imag@latest
-# binary lands in: $(go env GOPATH)/bin  (Windows: %USERPROFILE%\go\bin)
-# ensure that directory is on PATH *and* is the first imag.exe found
+"$(go env GOPATH)/bin/imag" -install-path -yes
 imag -version
+imag -check-path   # same-binary: true
 ```
-
-**Important (PATH shadowing):**
-
-- `go install` always writes to `GOPATH/bin` (or `GOBIN`), **never** to `~/.local/bin`.
-- If you previously ran `imag -install-path`, an older copy may sit in `~/.local/bin` **earlier** on PATH and mask the Go install.
-- Fix: remove/rename the old `imag.exe`, **or** put `%USERPROFILE%\go\bin` before `~\.local\bin` on PATH, **or** re-run `-install-path` after `go install` to copy the new binary.
 
 ```powershell
-# see which binary you actually run
-where.exe imag
-go env GOPATH
-# force refresh from module
 go install github.com/BrendownFerreira/imag/cmd/imag@latest
-& "$(go env GOPATH)\bin\imag.exe" -version
+& "$(go env GOPATH)\bin\imag.exe" -install-path -yes
+imag -version
+imag -check-path
 ```
+
+What `-install-path` does after a mismatch:
+
+1. Sees PATH resolves a **different** file than this process  
+2. **Overwrites that PATH file** with this binary (so `imag` is the new one)  
+3. Or copies into a writable user bin already on PATH / appends PATH if needed  
+
+**Helper scripts** (`install-cli.ps1` / `install-cli.sh`) already run `go install` then `-install-path -yes`. Prefer them when possible.
+
+Optional: set `GOBIN` to a user bin **already on PATH** (e.g. `~/.local/bin`) so `go install` updates the command in place — the scripts try this automatically.
 
 ### Option 3 — scripts from a clone
 

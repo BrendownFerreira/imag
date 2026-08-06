@@ -34,7 +34,7 @@ $ imag -format auto -input ./assets -preset ecommerce -json -quiet
 }
 ```
 
-Current version line: see [`VERSION`](VERSION) (e.g. `v0.2.3`).
+Current version line: see [`VERSION`](VERSION) (e.g. `v0.2.4`).
 
 ---
 
@@ -111,11 +111,18 @@ imag -check-path
 
 ```bash
 go install github.com/BrendownFerreira/imag/cmd/imag@latest
-# installs to $(go env GOPATH)/bin — must be on PATH
+# REQUIRED if you use -install-path / ~/.local/bin (sync PATH to the new binary):
+"$(go env GOPATH)/bin/imag" -install-path -yes
 imag -version
 ```
 
-If `imag -version` stays old after `go install`, another `imag.exe` is earlier on PATH (often `~/.local/bin` from `-install-path`). Check with `where imag` / `where.exe imag`, then remove the stale copy or re-run `-install-path` after install.
+```powershell
+go install github.com/BrendownFerreira/imag/cmd/imag@latest
+& "$(go env GOPATH)\bin\imag.exe" -install-path -yes
+imag -version
+```
+
+`go install` only writes under `GOPATH/bin` (or `GOBIN`). `-install-path` refreshes the **first** `imag` on PATH (overwrites the old copy). Or use `skills/imag/scripts/install-cli.*`, which does both.
 
 ### C) Helper scripts (from a clone)
 
@@ -136,7 +143,7 @@ cd imag
 git clone https://github.com/BrendownFerreira/imag.git
 cd imag
 go build -ldflags "-X main.version=$(tr -d '[:space:]' < VERSION)" -o imag ./cmd/imag
-# Windows: go build -ldflags "-X main.version=v0.2.3" -o imag.exe ./cmd/imag
+# Windows: go build -ldflags "-X main.version=v0.2.4" -o imag.exe ./cmd/imag
 imag -install-path   # optional
 ```
 

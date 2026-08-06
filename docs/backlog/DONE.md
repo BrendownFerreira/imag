@@ -43,4 +43,10 @@ Histórico **enxuto**. Detalhe de uso → README. Detalhe de design → SDD.
 - [x] Embed `cmd/imag/VERSION` so `go install @latest` is not stuck on `dev`
 - [x] Document PATH shadowing (`~/.local/bin` vs `GOPATH/bin`)
 
-Última consolidação: go install version + PATH docs na linha **v0.2.3** (stable).
+## PATH sync after go install
+
+- [x] `-install-path` overwrites first PATH hit when binaries differ
+- [x] path-mismatch diagnostics on `-version` / `-check-path`
+- [x] install-cli scripts: GOBIN + `-install-path -yes`
+
+Última consolidação: PATH sync pós-go install na linha **v0.2.4** (stable).

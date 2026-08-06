@@ -161,6 +161,20 @@ func planPathInstall(status pathStatus) (pathInstallPlan, error) {
 		return pathInstallPlan{}, fmt.Errorf("imag ja esta no PATH: %s", status.Resolved)
 	}
 
+	// Depois de `go install`, o binario novo costuma estar em GOPATH/bin, mas o
+	// PATH ainda resolve um copy antigo (ex. ~/.local/bin) que vem *antes*.
+	// Preferencia: sobrescrever exatamente o arquivo que o PATH acha primeiro.
+	if status.OnPATH && !status.SameBinary && status.Resolved != "" {
+		if ensureWritableDir(filepath.Dir(status.Resolved)) {
+			return pathInstallPlan{
+				Mode:        "copy",
+				TargetDir:   filepath.Dir(status.Resolved),
+				TargetPath:  status.Resolved,
+				Description: fmt.Sprintf("atualizar o imag do PATH com este binario (%s)", status.Resolved),
+			}, nil
+		}
+	}
+
 	// Preferencia: copiar para um diretorio de usuario ja presente no PATH.
 	// Assim nao polui o PATH e o comando `imag` passa a funcionar em novos shells.
 	if targetDir, ok := preferUserBinDir(); ok {
@@ -386,9 +400,9 @@ func runInstallPath(interactive bool, assumeYes bool) error {
 	}
 
 	if status.OnPATH && !status.SameBinary {
-		fmt.Fprintf(os.Stderr, "Aviso: outro imag ja esta no PATH:\n  %s\n", status.Resolved)
-		fmt.Fprintf(os.Stderr, "Este processo esta em:\n  %s\n", status.ExePath)
-		fmt.Fprintf(os.Stderr, "A instalacao pode substituir ou ofuscar o binario atual do PATH.\n")
+		fmt.Fprintf(os.Stderr, "Aviso: PATH resolve outro imag (copia possivelmente antiga):\n  %s\n", status.Resolved)
+		fmt.Fprintf(os.Stderr, "Este processo (fonte da atualizacao):\n  %s\n", status.ExePath)
+		fmt.Fprintf(os.Stderr, "A instalacao vai atualizar o arquivo do PATH com ESTE binario.\n")
 	} else {
 		fmt.Fprintf(os.Stderr, "imag nao esta disponivel como comando global no PATH.\n")
 		fmt.Fprintf(os.Stderr, "Binario atual: %s\n", status.ExePath)
@@ -428,7 +442,8 @@ func runInstallPath(interactive bool, assumeYes bool) error {
 	return nil
 }
 
-// maybeOfferPathInstall avisa/oferece install quando o comando nao esta no PATH.
+// maybeOfferPathInstall avisa quando o comando nao esta no PATH ou o PATH aponta
+// para outro binario (caso tipico apos go install em GOPATH/bin).
 // Nunca bloqueia agentes: so roda em sessao interativa e se o usuario nao pediu quiet.
 func maybeOfferPathInstall(quiet bool) {
 	if quiet || !isInteractiveSession() {
@@ -436,12 +451,82 @@ func maybeOfferPathInstall(quiet bool) {
 	}
 
 	status, err := inspectPathStatus()
-	if err != nil || status.OnPATH {
+	if err != nil {
 		return
 	}
 
-	fmt.Fprintf(os.Stderr, "\nAviso: o comando `imag` nao esta no PATH deste shell.\n")
-	fmt.Fprintf(os.Stderr, "Binario atual: %s\n", status.ExePath)
-	fmt.Fprintf(os.Stderr, "Para registrar (pede autorizacao): imag -install-path\n")
-	fmt.Fprintf(os.Stderr, "Ou com confirmacao automatica: imag -install-path -yes\n\n")
+	if !status.OnPATH {
+		fmt.Fprintf(os.Stderr, "\nAviso: o comando `imag` nao esta no PATH deste shell.\n")
+		fmt.Fprintf(os.Stderr, "Binario atual: %s\n", status.ExePath)
+		fmt.Fprintf(os.Stderr, "Para registrar (pede autorizacao): imag -install-path\n")
+		fmt.Fprintf(os.Stderr, "Ou com confirmacao automatica: imag -install-path -yes\n\n")
+		return
+	}
+
+	if status.SameBinary {
+		return
+	}
+
+	// PATH resolve outro arquivo — comum apos `go install` sem sincronizar o copy global.
+	fmt.Fprintf(os.Stderr, "\nAviso: PATH usa outro imag (provavel copia antiga):\n")
+	fmt.Fprintf(os.Stderr, "  PATH resolve: %s\n", status.Resolved)
+	fmt.Fprintf(os.Stderr, "  este processo: %s\n", status.ExePath)
+	fmt.Fprintf(os.Stderr, "Para atualizar o comando global com ESTE binario:\n")
+	fmt.Fprintf(os.Stderr, "  \"%s\" -install-path\n", status.ExePath)
+	fmt.Fprintf(os.Stderr, "  \"%s\" -install-path -yes\n\n", status.ExePath)
+}
+
+// printPathMismatchHint imprime diagnostico curto (version / check-path).
+func printPathMismatchHint(status pathStatus) {
+	if !status.OnPATH {
+		fmt.Fprintf(os.Stderr, "path: not on PATH (exe=%s)\n", status.ExePath)
+		fmt.Fprintf(os.Stderr, "hint: imag -install-path\n")
+		return
+	}
+	if status.SameBinary {
+		return
+	}
+	fmt.Fprintf(os.Stderr, "path-mismatch: true\n")
+	fmt.Fprintf(os.Stderr, "path-resolved: %s\n", status.Resolved)
+	fmt.Fprintf(os.Stderr, "exe: %s\n", status.ExePath)
+	fmt.Fprintf(os.Stderr, "hint: \"%s\" -install-path -yes\n", status.ExePath)
+}
+
+// goBinImagPath devolve GOPATH/bin/imag[.exe] se existir.
+func goBinImagPath() (string, bool) {
+	gopath := strings.TrimSpace(os.Getenv("GOPATH"))
+	if gopath == "" {
+		// go env default: ~/go
+		home, err := os.UserHomeDir()
+		if err != nil || home == "" {
+			return "", false
+		}
+		gopath = filepath.Join(home, "go")
+	}
+	// GOPATH pode ser lista; usa o primeiro.
+	if i := strings.IndexByte(gopath, filepath.ListSeparator); i >= 0 {
+		gopath = gopath[:i]
+	}
+	name := "imag"
+	if runtime.GOOS == "windows" {
+		name = "imag.exe"
+	}
+	p := filepath.Join(gopath, "bin", name)
+	if info, err := os.Stat(p); err == nil && !info.IsDir() {
+		return p, true
+	}
+	return "", false
+}
+
+// upgradeRefreshHint mensagem unica para humanos/agentes apos update disponivel.
+func upgradeRefreshHint() string {
+	mod := "github.com/" + githubRepo + "/cmd/imag@latest"
+	return fmt.Sprintf(
+		"upgrade: go install %s\n"+
+			"then sync PATH (required if you use -install-path / ~/.local/bin):\n"+
+			"  \"$(go env GOPATH)/bin/imag\" -install-path -yes\n"+
+			"Windows PowerShell:\n"+
+			"  & \"$(go env GOPATH)\\bin\\imag.exe\" -install-path -yes",
+		mod,
+	)
 }

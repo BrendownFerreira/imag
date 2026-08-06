@@ -139,6 +139,7 @@ func applyUpdateHint(cfg config, report *runReport, latest string) {
 	// agentes (-json): campos no manifesto + linha no stderr (stdout fica so JSON)
 	if cfg.jsonOutput {
 		fmt.Fprintf(os.Stderr, "update available: %s → %s (https://github.com/%s/releases/latest)\n", version, latest, githubRepo)
+		fmt.Fprintln(os.Stderr, upgradeRefreshHint())
 	}
 }
 
@@ -148,6 +149,7 @@ func printHumanUpdateHint(cfg config, latest string) {
 	}
 	fmt.Printf("\nNova versao disponivel: %s → %s\n", version, latest)
 	fmt.Printf("https://github.com/%s/releases/latest\n", githubRepo)
+	fmt.Println(upgradeRefreshHint())
 }
 
 // testei bastante esses valores — bom equilíbrio entre peso e qualidade pra assets web
@@ -1068,6 +1070,10 @@ func main() {
 
 	if cfg.showVersion {
 		fmt.Println(version)
+		// Diagnostico barato: ajuda apos go install quando PATH ainda aponta para copia antiga.
+		if status, err := inspectPathStatus(); err == nil {
+			printPathMismatchHint(status)
+		}
 		return
 	}
 
@@ -1082,11 +1088,16 @@ func main() {
 			fmt.Printf("resolved: %s\n", status.Resolved)
 			fmt.Printf("current: %s\n", status.ExePath)
 			fmt.Printf("same-binary: %t\n", status.SameBinary)
+			if !status.SameBinary {
+				printPathMismatchHint(status)
+				// mismatch ainda e "on path", mas sinaliza que o comando global pode estar velho
+				os.Exit(0)
+			}
 			os.Exit(0)
 		}
 		fmt.Printf("on-path: false\n")
 		fmt.Printf("current: %s\n", status.ExePath)
-		fmt.Fprintf(os.Stderr, "Dica: imag -install-path\n")
+		printPathMismatchHint(status)
 		os.Exit(1)
 	}
 
