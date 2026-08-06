@@ -1,7 +1,7 @@
 <p align="center">
   <h1 align="center">imag</h1>
   <p align="center">
-    Fast, zero-config <strong>CLI</strong> to batch-convert images to <strong>WebP</strong> and <strong>AVIF</strong> — built in Go.<br/>
+    Fast, zero-config <strong>CLI</strong> to batch-convert images to <strong>WebP</strong>, <strong>AVIF</strong>, <strong>PNG</strong>, and <strong>JPEG</strong> — built in Go.<br/>
     Built for web projects, CI, and <strong>AI coding agents</strong> (skills-ready).
   </p>
   <p align="center">
@@ -15,9 +15,9 @@
 
 ---
 
-**imag** is a lightweight command-line image optimizer for the web: convert **PNG / JPG / GIF / … → WebP or AVIF**, resize safely, run presets (`seo`, `ecommerce`, `thumbnail`), and emit a **machine-readable JSON report** so scripts and AI agents can update assets without burning vision tokens.
+**imag** is a lightweight command-line image optimizer for the web: convert **PNG / JPG / GIF / … → WebP, AVIF, PNG, or JPEG**, resize safely, run presets (`seo`, `ecommerce`, `thumbnail`), and emit a **machine-readable JSON report** so scripts and AI agents can update assets without burning vision tokens.
 
-> Keywords: image conversion CLI, WebP converter, AVIF converter, batch image optimize, SEO images, e-commerce product images, AI coding agent tool, Claude Code skill, Grok skill, CI image pipeline, no cloud, Go CLI.
+> Keywords: image conversion CLI, WebP converter, AVIF converter, PNG export, JPEG export, batch image optimize, SEO images, e-commerce product images, AI coding agent tool, Claude Code skill, Grok skill, CI image pipeline, no cloud, Go CLI.
 
 ```
 $ imag -format auto -input ./assets -preset ecommerce -json -quiet
@@ -34,7 +34,7 @@ $ imag -format auto -input ./assets -preset ecommerce -json -quiet
 }
 ```
 
-Current version line: see [`VERSION`](VERSION) (e.g. `v0.2.0-beta`).
+Current version line: see [`VERSION`](VERSION) (e.g. `v0.2.1`).
 
 ---
 
@@ -62,7 +62,7 @@ Current version line: see [`VERSION`](VERSION) (e.g. `v0.2.0-beta`).
 | Need | imag |
 |---|---|
 | Batch convert a folder tree | Yes, concurrent workers |
-| Web formats (WebP / AVIF) | Yes |
+| Web formats (WebP / AVIF) + classic export (PNG / JPEG) | Yes |
 | CI / scripts | Exit codes + `-json` |
 | AI agents (Claude, Grok, Cursor…) | Skill package + CLI contract |
 | GUI / SaaS / API key | **No** — local binary only |
@@ -71,9 +71,10 @@ Current version line: see [`VERSION`](VERSION) (e.g. `v0.2.0-beta`).
 
 ## Features
 
-- Convert **JPG, PNG, BMP, GIF, TIFF, JFIF, WEBP, AVIF** (HEIC/HEIF *partial*) → WebP or AVIF  
+- Convert **JPG, PNG, BMP, GIF, TIFF, JFIF, WEBP, AVIF** (HEIC/HEIF *partial*) → **WebP, AVIF, PNG, or JPEG**  
 - Recursive batch + multi-core workers  
-- `-format auto` (graphics → WebP, photos → AVIF)  
+- `-format auto` (graphics → WebP, photos → AVIF; SEO default)  
+- Explicit classic export: `-format png` / `-format jpeg` (or `jpg`)  
 - Proportional resize (`-max-width` / `-max-height`, no upscale)  
 - Presets: **seo**, **ecommerce**, **thumbnail**  
 - `-dry-run`, `-verbose`, `-include` / `-exclude`, `-ignore-dirs`, `-overwrite`  
@@ -133,7 +134,7 @@ cd imag
 git clone https://github.com/BrendownFerreira/imag.git
 cd imag
 go build -ldflags "-X main.version=$(tr -d '[:space:]' < VERSION)" -o imag ./cmd/imag
-# Windows: go build -ldflags "-X main.version=v0.2.0-beta" -o imag.exe ./cmd/imag
+# Windows: go build -ldflags "-X main.version=v0.2.1" -o imag.exe ./cmd/imag
 imag -install-path   # optional
 ```
 
@@ -175,8 +176,12 @@ Then agents can use `/imag` (or auto-invoke from description keywords: *optimize
 # WebP everything here
 imag -to webp
 
-# Auto format for a folder
+# Auto format for a folder (SEO: WebP / AVIF)
 imag -format auto -input ./images
+
+# Classic export (PNG / JPEG)
+imag -format png -input ./assets -output ./export
+imag -format jpeg -input ./photo.webp -output ./photo.jpeg
 
 # E-commerce preset
 imag -format auto -input ./products -preset ecommerce
@@ -195,8 +200,8 @@ imag -format auto -input ./assets -preset seo -json -quiet \
 
 | Flag | Description | Default |
 |---|---|---|
-| `-to` | Target: `avif` or `webp` | interactive (TTY) / `auto` (non-TTY) |
-| `-format` | `avif`, `webp`, or `auto` | — |
+| `-to` | Target: `avif`, `webp`, `png`, `jpeg`, or `jpg` | interactive (TTY) / `auto` (non-TTY) |
+| `-format` | `avif`, `webp`, `png`, `jpeg`, `jpg`, or `auto` | — |
 | `-input` | Source file or directory | current directory |
 | `-output` | Destination file or directory | beside source |
 | `-quality` | `1`–`100` | format default |
@@ -224,13 +229,23 @@ Both `-flag` and `--flag` work.
 | `1` | Fatal error |
 | `2` | Partial failure (some files failed) |
 
-### Format auto
+### Format auto (SEO)
 
 | Source | Target |
 |---|---|
 | `png`, `gif`, `bmp` | `webp` |
 | `jpg`, `jpeg`, `jfif`, `tif`, `tiff`, `heic`, `heif` | `avif` |
 | `webp`, `avif` | keep / skip |
+
+### Explicit export formats
+
+| `-format` / `-to` | Use when |
+|---|---|
+| `webp` / `avif` | Modern web / SEO delivery |
+| `png` | Lossless export, UI assets, transparency kept |
+| `jpeg` / `jpg` | Classic photos / clients that need JPEG (alpha flattened on white) |
+
+`-quality` applies to **lossy** targets (WebP, AVIF, JPEG). PNG is lossless; quality is only a report marker.
 
 HEIC/HEIF decode may still fail (`image: unknown format`). Animated GIF → first frame only.
 
@@ -252,11 +267,13 @@ Human mode also prints size totals when measured (`Bytes entrada` / `saida` / `e
 
 ## Presets
 
-| Preset | WebP quality | AVIF quality | Max size |
-|---|---|---|---|
-| `seo` | 82 | 60 | 1920px wide |
-| `ecommerce` | 80 | 58 | 1600×1600 |
-| `thumbnail` | 72 | 50 | 600×600 |
+| Preset | WebP | AVIF | JPEG | PNG | Max size |
+|---|---|---|---|---|---|
+| `seo` | 82 | 60 | 85 | 100* | 1920px wide |
+| `ecommerce` | 80 | 58 | 85 | 100* | 1600×1600 |
+| `thumbnail` | 72 | 50 | 75 | 100* | 600×600 |
+
+\*PNG is lossless; `100` is a marker in the JSON report only.
 
 Manual flags always override presets.
 

@@ -11,7 +11,7 @@
 
 ## 1. Em uma frase
 
-`imag` é uma CLI local em Go que converte lotes de imagens para **WebP/AVIF** com defaults de web, boa para script/CI e para **agentes de IA** economizarem tokens (sem vision).
+`imag` é uma CLI local em Go que converte lotes de imagens para **WebP/AVIF** (SEO) e também exporta **PNG/JPEG**, com defaults de web, boa para script/CI e para **agentes de IA** economizarem tokens (sem vision).
 
 ---
 
@@ -40,9 +40,10 @@ Não há time de produto separado. O “PM” e o “dev” são a mesma pessoa.
 ### 4.1 Hoje (MVP útil e público)
 
 - Batch recursivo + workers por CPU  
-- WebP e AVIF, presets `seo` / `ecommerce` / `thumbnail`  
+- Saídas: **WebP, AVIF** (SEO) e **PNG, JPEG/JPG** (export clássico)  
+- Presets `seo` / `ecommerce` / `thumbnail`  
 - Resize max-width/height sem upscale  
-- `-format auto`, dry-run, filtros, ignore-dirs  
+- `-format auto` (SEO), dry-run, filtros, ignore-dirs  
 - PATH com autorização (`-install-path`)  
 - Automação: `-json`, `-quiet`, exit codes, non-TTY sem prompt  
 
@@ -68,6 +69,7 @@ GUI, cloud, CDN, editor criativo, legendas/vision, servidor HTTP.
 | ID | Requisito |
 |---|---|
 | RF-01 | Entrada comum web → WebP/AVIF |
+| RF-01b | Export forçado → PNG e JPEG/JPG |
 | RF-02 | Batch + concorrência |
 | RF-03 | `-format auto` |
 | RF-04 | Resize proporcional |

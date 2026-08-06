@@ -8,7 +8,8 @@ Histórico **enxuto**. Detalhe de uso → README. Detalhe de design → SDD.
 
 - [x] Batch recursivo + workers `NumCPU`
 - [x] Encode WebP / AVIF
-- [x] Presets `seo` / `ecommerce` / `thumbnail`
+- [x] Encode PNG / JPEG (export clássico; `jpg` alias de extensão)
+- [x] Presets `seo` / `ecommerce` / `thumbnail` (incl. qualidade JPEG)
 - [x] Resize max-width/height sem upscale
 - [x] `-format auto`, dry-run, verbose, include/exclude, ignore-dirs, overwrite
 
@@ -31,4 +32,4 @@ Histórico **enxuto**. Detalhe de uso → README. Detalhe de design → SDD.
 
 ---
 
-Última consolidação: skill-ready package + CLI v0.2.0-beta line.
+Última consolidação: export PNG/JPEG + skill/docs sync na linha **v0.2.1** (stable).

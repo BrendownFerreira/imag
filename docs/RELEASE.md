@@ -74,6 +74,13 @@ Binary embeds the tag (`imag -version`).
 
 ## Release line notes
 
+### v0.2.1 (stable)
+
+- First **non-prerelease** line eligible for GitHub **Latest**
+- Export targets: **PNG** and **JPEG** (`-format png|jpeg|jpg` / `-to`)
+- Preset JPEG quality (seo/ecommerce 85, thumbnail 75); PNG lossless
+- JPEG alpha flattened on white; docs + agent skill updated
+
 ### v0.2.0-beta
 
 Shipped since `v0.1.1-beta`:

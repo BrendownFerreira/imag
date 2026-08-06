@@ -80,4 +80,5 @@ Agents: if `imag -version` is older than `metadata.imag_cli_min`, **upgrade the 
 
 - Skill format: YAML frontmatter + markdown body (`name` + `description`) — works with Grok and Claude-style skill loaders.
 - No MCP required: agents run the `imag` binary via shell.
+- CLI outputs: **WebP / AVIF** (SEO `auto`) and classic **PNG / JPEG** export (`-format png|jpeg|jpg`).
 - Optional later: thin MCP server can wrap the same CLI contract without replacing this skill.

@@ -1,6 +1,8 @@
 package main
 
 import (
+	"image"
+	"image/color"
 	"os"
 	"path/filepath"
 	"testing"
@@ -145,6 +147,71 @@ func TestResolveQualityForTarget(t *testing.T) {
 			t.Fatalf("resolveQualityForTarget returned %d, want %d", got, defaultSEOQualityAVIF)
 		}
 	})
+
+	t.Run("jpeg default and preset", func(t *testing.T) {
+		t.Parallel()
+
+		if got := resolveQualityForTarget(config{}, ".jpeg"); got != defaultSEOQualityJPEG {
+			t.Fatalf("jpeg default = %d, want %d", got, defaultSEOQualityJPEG)
+		}
+		if got := resolveQualityForTarget(config{}, ".jpg"); got != defaultSEOQualityJPEG {
+			t.Fatalf("jpg default = %d, want %d", got, defaultSEOQualityJPEG)
+		}
+		if got := resolveQualityForTarget(config{preset: "thumbnail"}, ".jpeg"); got != 75 {
+			t.Fatalf("thumbnail jpeg = %d, want 75", got)
+		}
+	})
+
+	t.Run("png marker quality", func(t *testing.T) {
+		t.Parallel()
+
+		if got := resolveQualityForTarget(config{}, ".png"); got != defaultPNGQualityMarker {
+			t.Fatalf("png default = %d, want %d", got, defaultPNGQualityMarker)
+		}
+	})
+}
+
+func TestTargetExtsIncludeClassicFormats(t *testing.T) {
+	t.Parallel()
+
+	for _, ext := range []string{".png", ".jpeg", ".jpg", ".webp", ".avif"} {
+		if _, ok := targetExts[ext]; !ok {
+			t.Fatalf("expected %s in targetExts", ext)
+		}
+	}
+}
+
+func TestClampJPEGQuality(t *testing.T) {
+	t.Parallel()
+
+	if got := clampJPEGQuality(0); got != defaultSEOQualityJPEG {
+		t.Fatalf("clamp 0 = %d, want %d", got, defaultSEOQualityJPEG)
+	}
+	if got := clampJPEGQuality(101); got != 100 {
+		t.Fatalf("clamp 101 = %d, want 100", got)
+	}
+	if got := clampJPEGQuality(90); got != 90 {
+		t.Fatalf("clamp 90 = %d, want 90", got)
+	}
+}
+
+func TestFlattenOpaqueForJPEG(t *testing.T) {
+	t.Parallel()
+
+	// RGBA com pixel semi-transparente vermelho sobre branco deve clarear
+	src := image.NewRGBA(image.Rect(0, 0, 1, 1))
+	src.Set(0, 0, color.RGBA{R: 255, G: 0, B: 0, A: 128})
+
+	flat := flattenOpaqueForJPEG(src)
+	r, g, b, a := flat.At(0, 0).RGBA()
+	if a>>8 != 255 {
+		t.Fatalf("expected opaque alpha, got %d", a>>8)
+	}
+	// blend approx: 0.5*255 + 0.5*255 ≈ 255 for R channel against white… actually Over on white:
+	// result should not be pure transparent black
+	if r == 0 && g == 0 && b == 0 {
+		t.Fatal("expected non-black pixel after flatten")
+	}
 }
 
 func TestShouldProcessExt(t *testing.T) {

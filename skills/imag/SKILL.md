@@ -1,14 +1,15 @@
 ---
 name: imag
 description: >
-  Optimize and batch-convert images to WebP/AVIF for web projects using the imag CLI.
-  Use when the user asks to compress images, convert PNG/JPG to WebP or AVIF, optimize
-  assets/public folders, prepare SEO/e-commerce images, dry-run image optimization,
+  Optimize and batch-convert images to WebP/AVIF (SEO) and export PNG/JPEG using the imag CLI.
+  Use when the user asks to compress images, convert PNG/JPG to WebP or AVIF, export to PNG or
+  JPEG, optimize assets/public folders, prepare SEO/e-commerce images, dry-run image optimization,
   or save tokens by avoiding vision on binary images. Triggers: /imag, "convert to webp",
-  "convert to avif", "optimize images", "compress assets", "image CLI", "batch images".
+  "convert to avif", "export png", "export jpeg", "optimize images", "compress assets",
+  "image CLI", "batch images".
 metadata:
-  version: "0.2.0-beta"
-  imag_cli_min: "v0.2.0-beta"
+  version: "0.2.1"
+  imag_cli_min: "v0.2.1"
   homepage: "https://github.com/BrendownFerreira/imag"
   repository: "https://github.com/BrendownFerreira/imag"
   license: "source-available"
@@ -16,7 +17,7 @@ metadata:
 
 # imag — agent skill
 
-Local CLI for batch image conversion (WebP / AVIF). Prefer this over inventing ImageMagick pipelines or loading image bytes into the model.
+Local CLI for batch image conversion (**WebP / AVIF** for SEO, plus **PNG / JPEG** export). Prefer this over inventing ImageMagick pipelines or loading image bytes into the model.
 
 **Source of truth:** https://github.com/BrendownFerreira/imag  
 **Deep contract:** [references/cli-contract.md](references/cli-contract.md)  
@@ -46,7 +47,7 @@ imag -format auto -input <path> -preset seo -dry-run -json \
   -ignore-dirs node_modules,.git,dist,build,.next
 ```
 
-### Convert (automation)
+### Convert SEO (automation)
 
 ```bash
 imag -format auto -input <path> -preset seo \
@@ -60,6 +61,16 @@ imag -format auto -input <path> -preset seo \
 imag -format auto -input <src> -output <out-dir> -preset seo \
   -ignore-dirs node_modules,.git,dist,build,.next \
   -json -quiet
+```
+
+### Export classic formats (PNG / JPEG)
+
+```bash
+# Lossless PNG (keeps alpha)
+imag -format png -input <src> -output <out-dir> -json -quiet
+
+# JPEG (or -format jpg for .jpg extension). Alpha is flattened on white.
+imag -format jpeg -input <src> -output <out-dir> -quality 85 -json -quiet
 ```
 
 ### Presets
@@ -80,6 +91,7 @@ imag -format auto -input <src> -output <out-dir> -preset seo \
 6. Map HTML/`src`/`srcset` from `items[].source` → `items[].target` after success.
 7. Do **not** claim HEIC works if items show `failed`.
 8. Do **not** open image binaries in vision just to “check compression” — read `bytes_*`.
+9. Default delivery for web/SEO is **`auto` / webp / avif**. Use **`png` / `jpeg` / `jpg` only when the user asks for classic export**.
 
 ## 3) Exit codes
 
@@ -89,13 +101,26 @@ imag -format auto -input <src> -output <out-dir> -preset seo \
 | `1` | fatal (bad flags, missing path, single-file hard fail, install error) |
 | `2` | partial failure in batch (`ok: false` in JSON) |
 
-## 4) Format auto (short)
+## 4) Formats
+
+### Auto (SEO)
 
 | Source | Target |
 |---|---|
 | png, gif, bmp | webp |
 | jpg/jpeg/…, tiff, heic/heif | avif |
 | webp, avif | skip re-encode |
+
+### Explicit targets
+
+| `-format` / `-to` | File ext | Notes |
+|---|---|---|
+| `webp` / `avif` | `.webp` / `.avif` | modern web |
+| `png` | `.png` | lossless |
+| `jpeg` | `.jpeg` | lossy; white matte if alpha |
+| `jpg` | `.jpg` | same as jpeg encoder |
+
+`-quality` affects WebP, AVIF, JPEG. PNG is lossless (quality is a report marker only).
 
 ## 5) After CLI or skill changes
 

@@ -14,7 +14,7 @@ Prioridade = valor para o uso real de hoje (web + agentes + honestidade), não �
 | [ ] `info` / `list` (dims, bytes, formato) sem converter | RF-11 | Maior ganho de tokens para agentes; evita vision |
 | [ ] `-only-if-smaller` (não gravar se saída ≥ entrada) | RF-15 | Corrige “otimização” pior em ícones |
 | [ ] HEIC/HEIF: decoder real **ou** remover da lista de suportados | RF-16 | README/marketing alinhados à realidade |
-| [ ] Testes com fixtures reais (png/jpeg → webp/avif) | — | Trava regressão do encode |
+| [ ] Testes com fixtures reais (png/jpeg ↔ webp/avif + export png/jpeg) | — | Trava regressão do encode |
 
 ## P1 — qualidade de produto
 

@@ -6,9 +6,11 @@ import (
 	"flag"
 	"fmt"
 	"image"
+	"image/color"
+	"image/draw"
 	_ "image/gif"
-	_ "image/jpeg"
-	_ "image/png"
+	"image/jpeg"
+	"image/png"
 	"io/fs"
 	"net/http"
 	"os"
@@ -41,9 +43,14 @@ var supportedInputExts = map[string]struct{}{
 	".avif": {},
 }
 
+// Formatos de saída aceitos por -format / -to.
+// auto não entra aqui (é modo, não extensão de arquivo).
 var targetExts = map[string]struct{}{
 	".avif": {},
 	".webp": {},
+	".png":  {},
+	".jpeg": {},
+	".jpg":  {},
 }
 
 const autoTargetMode = "auto"
@@ -100,6 +107,9 @@ func startUpdateCheck() <-chan string {
 const (
 	defaultSEOQualityWebP = 82
 	defaultSEOQualityAVIF = 60
+	defaultSEOQualityJPEG = 85
+	// PNG é lossless; quality no report/preset é só marcador (encode ignora perda).
+	defaultPNGQualityMarker = 100
 )
 
 // perfil pronto pra uso — o usuário passa --preset e não precisa ficar ajustando quality e resize na mão
@@ -107,6 +117,8 @@ const (
 type presetProfile struct {
 	webpQuality int
 	avifQuality int
+	jpegQuality int
+	pngQuality  int
 	maxWidth    int
 	maxHeight   int
 }
@@ -115,17 +127,23 @@ var presetProfiles = map[string]presetProfile{
 	"seo": {
 		webpQuality: defaultSEOQualityWebP,
 		avifQuality: defaultSEOQualityAVIF,
+		jpegQuality: defaultSEOQualityJPEG,
+		pngQuality:  defaultPNGQualityMarker,
 		maxWidth:    1920,
 	},
 	"ecommerce": {
 		webpQuality: 80,
 		avifQuality: 58,
+		jpegQuality: 85,
+		pngQuality:  defaultPNGQualityMarker,
 		maxWidth:    1600,
 		maxHeight:   1600,
 	},
 	"thumbnail": {
 		webpQuality: 72,
 		avifQuality: 50,
+		jpegQuality: 75,
+		pngQuality:  defaultPNGQualityMarker,
 		maxWidth:    600,
 		maxHeight:   600,
 	},
@@ -235,7 +253,7 @@ func askTargetExt() (string, error) {
 	reader := bufio.NewReader(os.Stdin)
 
 	for {
-		fmt.Print("Extensão alvo (avif ou webp): ")
+		fmt.Print("Extensão alvo (avif, webp, png, jpeg ou jpg): ")
 
 		value, err := reader.ReadString('\n')
 		if err != nil && len(value) == 0 {
@@ -247,8 +265,12 @@ func askTargetExt() (string, error) {
 			return value, nil
 		}
 
-		fmt.Println("Extensão inválida. Use avif ou webp.")
+		fmt.Println("Extensão inválida. Use avif, webp, png, jpeg, jpg ou auto via flag.")
 	}
+}
+
+func isJPEGTargetExt(targetExt string) bool {
+	return targetExt == ".jpg" || targetExt == ".jpeg"
 }
 
 func isAutoTargetMode(target string) bool {
@@ -261,11 +283,15 @@ func resolvePresetQuality(presetName, targetExt string) (int, bool) {
 		return 0, false
 	}
 
-	switch targetExt {
-	case ".webp":
+	switch {
+	case targetExt == ".webp":
 		return profile.webpQuality, true
-	case ".avif":
+	case targetExt == ".avif":
 		return profile.avifQuality, true
+	case isJPEGTargetExt(targetExt):
+		return profile.jpegQuality, true
+	case targetExt == ".png":
+		return profile.pngQuality, true
 	default:
 		return 0, false
 	}
@@ -277,11 +303,15 @@ func resolvePresetProfile(presetName string) (presetProfile, bool) {
 }
 
 func resolveDefaultQuality(targetExt string) int {
-	switch targetExt {
-	case ".webp":
+	switch {
+	case targetExt == ".webp":
 		return defaultSEOQualityWebP
-	case ".avif":
+	case targetExt == ".avif":
 		return defaultSEOQualityAVIF
+	case isJPEGTargetExt(targetExt):
+		return defaultSEOQualityJPEG
+	case targetExt == ".png":
+		return defaultPNGQualityMarker
 	default:
 		return defaultSEOQualityWebP
 	}
@@ -325,8 +355,8 @@ func parseConfig() (config, error) {
 	var excludeRaw string
 	var ignoreDirsRaw string
 
-	flag.StringVar(&cfg.targetExt, "to", "", "Formato alvo legado: avif ou webp")
-	flag.StringVar(&formatRaw, "format", "", "Formato de saida: avif, webp ou auto")
+	flag.StringVar(&cfg.targetExt, "to", "", "Formato alvo legado: avif, webp, png, jpeg ou jpg")
+	flag.StringVar(&formatRaw, "format", "", "Formato de saida: avif, webp, png, jpeg, jpg ou auto")
 	flag.StringVar(&cfg.preset, "preset", "", "Preset opcional: seo, ecommerce ou thumbnail")
 	flag.StringVar(&cfg.inputPath, "input", "", "Arquivo ou diretorio de origem")
 	flag.StringVar(&cfg.outputPath, "output", "", "Arquivo ou diretorio de destino")
@@ -387,7 +417,7 @@ func parseConfig() (config, error) {
 	if cfg.targetExt != "" {
 		if !isAutoTargetMode(cfg.targetExt) {
 			if _, ok := targetExts[cfg.targetExt]; !ok {
-				return config{}, fmt.Errorf("extensao alvo invalida: use avif, webp ou auto")
+				return config{}, fmt.Errorf("extensao alvo invalida: use avif, webp, png, jpeg, jpg ou auto")
 			}
 		}
 	} else {
@@ -913,6 +943,25 @@ func resolveResizeDimensions(width, height, maxWidth, maxHeight int) (int, int, 
 	return targetWidth, targetHeight, resized
 }
 
+// JPEG não tem alpha: compõe sobre fundo branco antes de codificar.
+func flattenOpaqueForJPEG(img image.Image) image.Image {
+	bounds := img.Bounds()
+	dst := image.NewRGBA(bounds)
+	draw.Draw(dst, bounds, &image.Uniform{C: color.White}, image.Point{}, draw.Src)
+	draw.Draw(dst, bounds, img, bounds.Min, draw.Over)
+	return dst
+}
+
+func clampJPEGQuality(quality int) int {
+	if quality < 1 {
+		return defaultSEOQualityJPEG
+	}
+	if quality > 100 {
+		return 100
+	}
+	return quality
+}
+
 // cria o diretório de destino se não existir e codifica no formato certo
 func encodeImage(path, targetExt string, quality int, img image.Image) (err error) {
 	if mkdirErr := os.MkdirAll(filepath.Dir(path), 0o755); mkdirErr != nil {
@@ -934,19 +983,27 @@ func encodeImage(path, targetExt string, quality int, img image.Image) (err erro
 		}
 	}()
 
-	switch targetExt {
-	case ".webp":
+	switch {
+	case targetExt == ".webp":
 		// method 6 = melhor compressão, mais lento — pra esse uso vale
 		err = webp.Encode(file, img, webp.Options{
 			Quality: quality,
 			Method:  6,
 		})
-	case ".avif":
+	case targetExt == ".avif":
 		// mesma qualidade pra cor e alpha, mantém simples por enquanto
 		err = avif.Encode(file, img, avif.Options{
 			Quality:      quality,
 			QualityAlpha: quality,
 			Speed:        avif.DefaultSpeed,
+		})
+	case targetExt == ".png":
+		// lossless; -quality não altera fidelidade visual
+		encoder := png.Encoder{CompressionLevel: png.DefaultCompression}
+		err = encoder.Encode(file, img)
+	case isJPEGTargetExt(targetExt):
+		err = jpeg.Encode(file, flattenOpaqueForJPEG(img), &jpeg.Options{
+			Quality: clampJPEGQuality(quality),
 		})
 	default:
 		err = fmt.Errorf("extensão alvo não suportada: %s", targetExt)

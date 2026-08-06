@@ -24,7 +24,7 @@ cmd/imag/
 └── *_test.go         # unitários de regras + report (poucas fixtures reais)
 ```
 
-Dependências de encode: `gen2brain/webp`, `gen2brain/avif`, `golang.org/x/image` (+ stdlib jpeg/png/gif).
+Dependências de encode: `gen2brain/webp`, `gen2brain/avif`, `golang.org/x/image` + **stdlib** `image/jpeg` e `image/png` (export clássico).
 
 ---
 
@@ -48,7 +48,11 @@ parseConfig (flags)
 1. `Stat` → `bytes_in`  
 2. `image.Decode`  
 3. Resize opcional (`CatmullRom`, sem upscale)  
-4. Encode `.webp` (method 6) ou `.avif`  
+4. Encode por extensão alvo:  
+   - `.webp` (method 6)  
+   - `.avif`  
+   - `.png` (stdlib, lossless)  
+   - `.jpeg` / `.jpg` (stdlib JPEG; alpha achatado em branco)  
 5. `Stat` destino → `bytes_out`  
 6. Item `converted` ou `failed` no report  
 
@@ -60,8 +64,9 @@ Dry-run: não grava; `probeImage` (Stat + `DecodeConfig`) → item `simulated`.
 
 | Tema | Comportamento |
 |---|---|
-| Qualidade | manual (`-quality` > 0) > preset > default (WebP 82 / AVIF 60) |
-| Auto format | png/gif/bmp → webp; webp/avif → skip; resto → avif |
+| Qualidade | manual (`-quality` > 0) > preset > default (WebP 82 / AVIF 60 / JPEG 85 / PNG marker 100) |
+| Auto format | png/gif/bmp → webp; webp/avif → skip; resto → avif (SEO; não escolhe png/jpeg) |
+| Export forçado | `-format`/`-to` ∈ webp, avif, png, jpeg, jpg |
 | Workers | `runtime.NumCPU()` |
 | Overwrite | contado quando destino existe e `-overwrite`; conversão ainda pode falhar depois |
 | JSON | stdout só o documento; verbose → stderr |
@@ -104,9 +109,10 @@ Dry-run: não grava; `probeImage` (Stat + `DecodeConfig`) → item `simulated`.
 
 - HEIC/HEIF sem decoder → `image: unknown format`  
 - GIF animado → frame único  
+- JPEG export: transparência vira matte branco (sem opção de cor de fundo)  
 - `internal/` ainda não fatiado  
 - Testes cobrem regras puras; poucos round-trips com fixtures grandes  
-- Binário ~15MB (WASM/purego dos encoders)
+- Binário ~15MB (WASM/purego dos encoders WebP/AVIF)
 
 ---
 
